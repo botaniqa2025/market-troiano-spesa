@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Market Troiano</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 pb-20">
+
+  <!-- SCHERMATA CONFIGURAZIONE / PIN -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-lg p-6 w-full max-w-md space-y-4">
+      <div class="text-center">
+        <div class="w-14 h-14 bg-emerald-600 text-white rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold mb-2">MT</div>
+        <h1 class="text-xl font-bold">Market Troiano - Admin</h1>
+        <p class="text-xs text-slate-500">Gestione Banco, Freschi & Ordina e Ritira</p>
+      </div>
+
+      <div id="firebaseSetupBox" class="space-y-3 border-t pt-3">
+        <p class="text-xs font-semibold text-amber-700 bg-amber-50 p-2 rounded-lg">
+          <i class="fa-solid fa-database mr-1"></i> Inserisci le credenziali Firebase del progetto <b>market-troiano</b> (le stesse di ScadenzeZero, vengono salvate solo su questo dispositivo).
+        </p>
+        <input id="fbApiKey" type="text" placeholder="Firebase apiKey (es. AIzaSy...)" class="w-full border rounded-xl p-2.5 text-sm">
+        <input id="fbDbUrl" type="text" placeholder="Firebase databaseURL (https://...firebaseio.com)" class="w-full border rounded-xl p-2.5 text-sm">
+      </div>
+
+      <div>
+        <label class="text-xs font-semibold text-slate-600">PIN Accesso (default: 1234)</label>
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="••••" class="w-full border rounded-xl p-3 text-center text-lg tracking-widest mt-1">
+      </div>
+
+      <button onclick="loginAdmin()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">
+        Entra nel Pannello
+      </button>
+    </div>
+  </div>
+
+  <!-- PANNELLO PRINCIPALE -->
+  <div id="mainPanel" class="hidden max-w-3xl mx-auto">
+    <!-- Header -->
+    <header class="bg-emerald-700 text-white p-4 sticky top-0 z-30 shadow flex justify-between items-center">
+      <div>
+        <h1 class="font-bold text-lg leading-tight">Market Troiano</h1>
+        <p class="text-xs text-emerald-200">Pannello Gestione Negozio</p>
+      </div>
+      <div class="flex gap-2">
+        <a href="index.html" target="_blank" class="bg-emerald-800 hover:bg-emerald-900 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+          <i class="fa-solid fa-eye"></i> Vedi Sito
+        </a>
+        <button onclick="logoutAdmin()" class="bg-emerald-800 hover:bg-emerald-900 px-2.5 py-1.5 rounded-lg text-xs">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <div class="grid grid-cols-3 bg-white border-b sticky top-[60px] z-20 text-sm font-semibold">
+      <button onclick="switchTab('prodotti')" id="tab-prodotti" class="py-3 border-b-2 border-emerald-600 text-emerald-700">
+        <i class="fa-solid fa-basket-shopping mr-1"></i> Prodotti
+      </button>
+      <button onclick="switchTab('categorie')" id="tab-categorie" class="py-3 border-b-2 border-transparent text-slate-500">
+        <i class="fa-solid fa-layer-group mr-1"></i> Categorie
+      </button>
+      <button onclick="switchTab('impostazioni')" id="tab-impostazioni" class="py-3 border-b-2 border-transparent text-slate-500">
+        <i class="fa-solid fa-sliders mr-1"></i> Negozio
+      </button>
+    </div>
+
+    <!-- SEZIONE 1: PRODOTTI -->
+    <section id="sec-prodotti" class="p-4 space-y-4">
+      <!-- Form Aggiungi / Modifica Prodotto -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+        <div class="flex justify-between items-center">
+          <h2 id="formProdTitle" class="font-bold text-base text-slate-800">Nuovo Prodotto</h2>
+          <button onclick="startVoiceProduct()" id="voiceBtn" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-microphone"></i> Detta con la voce
+          </button>
+        </div>
+
+        <input type="hidden" id="editProdId">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Nome Prodotto *</label>
+            <input id="prodNome" type="text" placeholder="Es. Prosciutto Crudo di Parma" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Categoria *</label>
+            <select id="prodCat" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Tipo Quantità</label>
+            <select id="prodTipo" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white">
+              <option value="peso">A peso (100g, 200g...)</option>
+              <option value="pezzi">A pezzi (1, 2, 3...)</option>
+              <option value="libero">Testo libero (es. panino)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Prezzo € (Opzionale)</label>
+            <input id="prodPrezzo" type="text" placeholder="Vuoto = a peso" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label class="text-xs font-semibold text-slate-500">Foto (Opzionale)</label>
+            <label class="mt-1 flex items-center justify-center gap-2 border border-dashed border-slate-300 rounded-xl p-2 text-xs font-semibold text-slate-600 cursor-pointer hover:bg-slate-50">
+              <i class="fa-solid fa-camera text-emerald-600"></i>
+              <span id="fotoLabel">Scatta / Scegli</span>
+              <input id="prodFotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <input id="prodNote" type="text" placeholder="Descrizione breve o note (es. Dolce, stagionato 24 mesi, offerta valida fino a sabato)" class="w-full border rounded-xl p-2.5 text-xs">
+        </div>
+
+        <div id="fotoPreviewWrap" class="hidden flex items-center gap-3 bg-slate-50 p-2 rounded-xl">
+          <img id="fotoPreview" class="w-12 h-12 rounded-lg object-cover border">
+          <button type="button" onclick="clearImage()" class="text-xs text-red-600 font-semibold">Rimuovi foto</button>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button onclick="saveProduct()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
+            <i class="fa-solid fa-check mr-1"></i> Salva Prodotto
+          </button>
+          <button id="cancelEditBtn" onclick="resetProdForm()" class="hidden bg-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-sm">
+            Annulla
+          </button>
+        </div>
+      </div>
+
+      <!-- Filtro e Lista Prodotti -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2 justify-between">
+          <input id="searchAdminProd" oninput="renderProducts()" type="text" placeholder="Cerca prodotto..." class="border rounded-xl px-3 py-2 text-sm flex-1">
+          <select id="filterAdminCat" onchange="renderProducts()" class="border rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="ALL">Tutte le categorie</option>
+          </select>
+        </div>
+        <div id="adminProductsList" class="divide-y"></div>
+      </div>
+    </section>
+
+    <!-- SEZIONE 2: CATEGORIE -->
+    <section id="sec-categorie" class="hidden p-4 space-y-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+        <h2 class="font-bold text-base">Aggiungi Categoria</h2>
+        <div class="flex gap-2">
+          <input id="newCatName" type="text" placeholder="Es. Banco Salumi, Latticini, Natale 2026..." class="flex-1 border rounded-xl p-2.5 text-sm">
+          <button onclick="addCategory()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 rounded-xl text-sm">
+            Aggiungi
+          </button>
+        </div>
+        <p class="text-xs text-slate-500">Puoi nascondere temporaneamente una categoria (es. "Natale") con l'interruttore senza cancellare i prodotti dentro.</p>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl shadow-sm">
+        <div id="adminCategoriesList" class="divide-y"></div>
+      </div>
+    </section>
+
+    <!-- SEZIONE 3: IMPOSTAZIONI NEGOZIO & BACKUP -->
+    <section id="sec-impostazioni" class="hidden p-4 space-y-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+        <h2 class="font-bold text-base">Dati Negozio & WhatsApp</h2>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Numero WhatsApp per ricevere gli ordini (con 39 davanti)</label>
+          <input id="setWhatsapp" type="tel" placeholder="Es. 393401234567" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Avviso in evidenza per i clienti (opzionale)</label>
+          <input id="setAvviso" type="text" placeholder="Es. Oggi mozzarelle fresche appena arrivate! Ritiro fino alle 20:30" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Orari Ritiro in Negozio (Via Gargano 148)</label>
+          <input id="setOrari" type="text" placeholder="Lun-Sab: 08:00 - 13:30 / 16:30 - 20:30" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Cambia PIN Admin</label>
+          <input id="setPin" type="text" placeholder="1234" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+        </div>
+        <button onclick="saveSettings()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
+          Salva Impostazioni
+        </button>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+        <h2 class="font-bold text-base">Backup & Ripristino Dati</h2>
+        <div class="flex gap-2">
+          <button onclick="exportJSON()" class="flex-1 bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-xs">
+            <i class="fa-solid fa-download mr-1"></i> Scarica Backup JSON
+          </button>
+          <label class="flex-1 bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-xs text-center cursor-pointer">
+            <i class="fa-solid fa-upload mr-1"></i> Ripristina JSON
+            <input type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+          </label>
+        </div>
+        <button onclick="resetFirebaseConfig()" class="text-xs text-red-600 underline pt-2">Reimposta credenziali Firebase su questo browser</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let db = null;
+    let storeData = { categorie: {}, prodotti: {}, impostazioni: {} };
+    let currentBase64Img = "";
+
+    // Inizializzazione campi salvati
+    window.onload = () => {
+      const savedApi = localStorage.getItem('mt_fb_apikey');
+      const savedUrl = localStorage.getItem('mt_fb_dburl');
+      if (savedApi && savedUrl) {
+        document.getElementById('fbApiKey').value = savedApi;
+        document.getElementById('fbDbUrl').value = savedUrl;
+        document.getElementById('firebaseSetupBox').classList.add('hidden');
+      }
+      if (sessionStorage.getItem('mt_admin_logged') === '1' && savedApi && savedUrl) {
+        initFirebase(savedApi, savedUrl, true);
+      }
+    };
+
+    function loginAdmin() {
+      const apiKey = document.getElementById('fbApiKey').value.trim();
+      const databaseURL = document.getElementById('fbDbUrl').value.trim();
+      const pin = document.getElementById('pinInput').value.trim();
+
+      if (!apiKey || !databaseURL) {
+        alert("Inserisci apiKey e databaseURL di Firebase.");
+        return;
+      }
+      localStorage.setItem('mt_fb_apikey', apiKey);
+      localStorage.setItem('mt_fb_dburl', databaseURL);
+      initFirebase(apiKey, databaseURL, false, pin);
+    }
+
+    function initFirebase(apiKey, databaseURL, autoLogin, enteredPin = "1234") {
+      if (!firebase.apps.length) {
+        firebase.initializeApp({ apiKey, databaseURL });
+      }
+      db = firebase.database();
+
+      db.ref('negozio_spesa').once('value').then(snap => {
+        const val = snap.val() || {};
+        const realPin = (val.impostazioni && val.impostazioni.pin) ? val.impostazioni.pin : "1234";
+
+        if (!autoLogin && enteredPin !== realPin) {
+          alert("PIN errato!");
+          return;
+        }
+
+        sessionStorage.setItem('mt_admin_logged', '1');
+        document.getElementById('authScreen').classList.add('hidden');
+        document.getElementById('mainPanel').classList.remove('hidden');
+
+        // Se è la prima volta in assoluto, crea 4 categorie base di esempio
+        if (!val.categorie) {
+          const defaultCats = {
+            cat_1: { nome: "Banco Salumi & Formaggi", attiva: true, ordine: 1 },
+            cat_2: { nome: "Latticini & Freschi", attiva: true, ordine: 2 },
+            cat_3: { nome: "Panetteria & Gastronomia", attiva: true, ordine: 3 },
+            cat_4: { nome: "Speciali Natale & Offerte", attiva: true, ordine: 4 }
+          };
+          db.ref('negozio_spesa/categorie').set(defaultCats);
+        }
+
+        // Listener in tempo reale
+        db.ref('negozio_spesa').on('value', s => {
+          storeData = s.val() || { categorie: {}, prodotti: {}, impostazioni: {} };
+          if (!storeData.categorie) storeData.categorie = {};
+          if (!storeData.prodotti) storeData.prodotti = {};
+          if (!storeData.impostazioni) storeData.impostazioni = {};
+          refreshUI();
+        });
+      }).catch(err => {
+        alert("Errore connessione Firebase: controlla apiKey e databaseURL.\n" + err.message);
+        document.getElementById('firebaseSetupBox').classList.remove('hidden');
+      });
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem('mt_admin_logged');
+      location.reload();
+    }
+
+    function resetFirebaseConfig() {
+      localStorage.removeItem('mt_fb_apikey');
+      localStorage.removeItem('mt_fb_dburl');
+      sessionStorage.removeItem('mt_admin_logged');
+      location.reload();
+    }
+
+    function switchTab(tab) {
+      ['prodotti', 'categorie', 'impostazioni'].forEach(t => {
+        document.getElementById('sec-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        btn.classList.toggle('border-emerald-600', t === tab);
+        btn.classList.toggle('text-emerald-700', t === tab);
+        btn.classList.toggle('border-transparent', t !== tab);
+        btn.classList.toggle('text-slate-500', t !== tab);
+      });
+    }
+
+    function refreshUI() {
+      renderCategories();
+      renderProducts();
+      const imp = storeData.impostazioni;
+      document.getElementById('setWhatsapp').value = imp.whatsapp || "";
+      document.getElementById('setAvviso').value = imp.avviso || "";
+      document.getElementById('setOrari').value = imp.orari || "Lun-Sab: 08:00 - 13:30 / 16:30 - 20:30";
+      document.getElementById('setPin').value = imp.pin || "1234";
+    }
+
+    // --- GESTIONE CATEGORIE ---
+    function addCategory() {
+      const nome = document.getElementById('newCatName').value.trim();
+      if (!nome) return;
+      const id = 'cat_' + Date.now();
+      const count = Object.keys(storeData.categorie).length + 1;
+      db.ref('negozio_spesa/categorie/' + id).set({ nome, attiva: true, ordine: count });
+      document.getElementById('newCatName').value = "";
+    }
+
+    function toggleCategory(id) {
+      const curr = storeData.categorie[id].attiva;
+      db.ref('negozio_spesa/categorie/' + id + '/attiva').set(!curr);
+    }
+
+    function renameCategory(id) {
+      const vecchio = storeData.categorie[id].nome;
+      const nuovo = prompt("Nuovo nome categoria:", vecchio);
+      if (nuovo && nuovo.trim()) {
+        db.ref('negozio_spesa/categorie/' + id + '/nome').set(nuovo.trim());
+      }
+    }
+
+    function deleteCategory(id) {
+      if (!confirm("Eliminare questa categoria? I prodotti collegati resteranno nel database finché non li sposti.")) return;
+      db.ref('negozio_spesa/categorie/' + id).remove();
+    }
+
+    function renderCategories() {
+      const list = document.getElementById('adminCategoriesList');
+      const selectProd = document.getElementById('prodCat');
+      const filterProd = document.getElementById('filterAdminCat');
+      const currentFilter = filterProd.value;
+
+      list.innerHTML = "";
+      selectProd.innerHTML = "";
+      filterProd.innerHTML = '<option value="ALL">Tutte le categorie</option>';
+
+      const cats = Object.entries(storeData.categorie).sort((a, b) => (a[1].ordine || 0) - (b[1].ordine || 0));
+
+      cats.forEach(([id, c]) => {
+        selectProd.innerHTML += `<option value="${id}">${c.nome}</option>`;
+        filterProd.innerHTML += `<option value="${id}">${c.nome}</option>`;
+
+        list.innerHTML += `
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-semibold text-sm ${c.attiva ? 'text-slate-800' : 'text-slate-400 line-through'}">${c.nome}</span>
+              <span class="ml-2 text-[10px] px-2 py-0.5 rounded-full ${c.attiva ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                ${c.attiva ? 'Visibile' : 'Nascosta'}
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleCategory('${id}')" title="Mostra/Nascondi" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold ${c.attiva ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
+                <i class="fa-solid ${c.attiva ? 'fa-eye' : 'fa-eye-slash'}"></i>
+              </button>
+              <button onclick="renameCategory('${id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-600 text-xs">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button onclick="deleteCategory('${id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+      filterProd.value = currentFilter;
+    }
+
+    // --- COMPRESSIONE FOTO ---
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 450;
+          const scale = maxW / img.width;
+          canvas.width = maxW;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          currentBase64Img = canvas.toDataURL('image/jpeg', 0.72);
+          document.getElementById('fotoPreview').src = currentBase64Img;
+          document.getElementById('fotoPreviewWrap').classList.remove('hidden');
+          document.getElementById('fotoLabel').textContent = "Foto pronta";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage() {
+      currentBase64Img = "";
+      document.getElementById('prodFotoInput').value = "";
+      document.getElementById('fotoPreviewWrap').classList.add('hidden');
+      document.getElementById('fotoLabel').textContent = "Scatta / Scegli";
+    }
+
+    // --- DETTATURA VOCALE ---
+    function startVoiceProduct() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Il tuo browser non supporta la dettatura vocale.");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'it-IT';
+      const btn = document.getElementById('voiceBtn');
+      btn.innerHTML = '<i class="fa-solid fa-circle-dot animate-pulse"></i> Parla ora...';
+
+      recognition.onresult = event => {
+        const text = event.results[0][0].transcript;
+        // Cerca eventuale prezzo tipo "7 euro e 90" o "7,90"
+        const priceMatch = text.match(/(\d+)[.,](\d{1,2})|\b(\d+)\s*euro(?:\s*e\s*(\d{1,2}))?/i);
+        let cleanName = text;
+        if (priceMatch) {
+          if (priceMatch[1]) {
+            document.getElementById('prodPrezzo').value = `${priceMatch[1]},${priceMatch[2].padEnd(2, '0')}`;
+          } else if (priceMatch[3]) {
+            const cents = priceMatch[4] ? priceMatch[4].padEnd(2, '0') : '00';
+            document.getElementById('prodPrezzo').value = `${priceMatch[3]},${cents}`;
+          }
+          cleanName = text.replace(priceMatch[0], '').replace(/prezzo/i, '').trim();
+        }
+        document.getElementById('prodNome').value = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+        btn.innerHTML = '<i class="fa-solid fa-microphone"></i> Detta con la voce';
+      };
+
+      recognition.onerror = () => {
+        btn.innerHTML = '<i class="fa-solid fa-microphone"></i> Detta con la voce';
+      };
+      recognition.start();
+    }
+
+    // --- GESTIONE PRODOTTI ---
+    function saveProduct() {
+      const id = document.getElementById('editProdId').value || ('prod_' + Date.now());
+      const nome = document.getElementById('prodNome').value.trim();
+      const catId = document.getElementById('prodCat').value;
+      const tipo = document.getElementById('prodTipo').value;
+      const prezzo = document.getElementById('prodPrezzo').value.trim();
+      const note = document.getElementById('prodNote').value.trim();
+
+      if (!nome || !catId) {
+        alert("Inserisci almeno il nome del prodotto e la categoria.");
+        return;
+      }
+
+      const existing = storeData.prodotti[id];
+      const payload = {
+        nome,
+        catId,
+        tipo,
+        prezzo,
+        note,
+        foto: currentBase64Img,
+        disponibile: existing ? existing.disponibile : true
+      };
+
+      db.ref('negozio_spesa/prodotti/' + id).set(payload);
+      resetProdForm();
+    }
+
+    function editProduct(id) {
+      const p = storeData.prodotti[id];
+      if (!p) return;
+      document.getElementById('editProdId').value = id;
+      document.getElementById('prodNome').value = p.nome;
+      document.getElementById('prodCat').value = p.catId;
+      document.getElementById('prodTipo').value = p.tipo || 'peso';
+      document.getElementById('prodPrezzo').value = p.prezzo || '';
+      document.getElementById('prodNote').value = p.note || '';
+      currentBase64Img = p.foto || '';
+      if (currentBase64Img) {
+        document.getElementById('fotoPreview').src = currentBase64Img;
+        document.getElementById('fotoPreviewWrap').classList.remove('hidden');
+        document.getElementById('fotoLabel').textContent = "Foto caricata";
+      } else {
+        clearImage();
+      }
+      document.getElementById('formProdTitle').textContent = "Modifica Prodotto";
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetProdForm() {
+      document.getElementById('editProdId').value = "";
+      document.getElementById('prodNome').value = "";
+      document.getElementById('prodPrezzo').value = "";
+      document.getElementById('prodNote').value = "";
+      document.getElementById('formProdTitle').textContent = "Nuovo Prodotto";
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      clearImage();
+    }
+
+    function toggleAvailable(id) {
+      const curr = storeData.prodotti[id].disponibile;
+      db.ref('negozio_spesa/prodotti/' + id + '/disponibile').set(!curr);
+    }
+
+    function deleteProduct(id) {
+      if (!confirm("Eliminare definitivamente questo prodotto?")) return;
+      db.ref('negozio_spesa/prodotti/' + id).remove();
+    }
+
+    function renderProducts() {
+      const list = document.getElementById('adminProductsList');
+      const q = document.getElementById('searchAdminProd').value.toLowerCase();
+      const catFilter = document.getElementById('filterAdminCat').value;
+
+      list.innerHTML = "";
+      const entries = Object.entries(storeData.prodotti).filter(([id, p]) => {
+        const matchText = p.nome.toLowerCase().includes(q) || (p.note && p.note.toLowerCase().includes(q));
+        const matchCat = catFilter === "ALL" || p.catId === catFilter;
+        return matchText && matchCat;
+      });
+
+      if (entries.length === 0) {
+        list.innerHTML = '<p class="text-center text-xs text-slate-400 py-6">Nessun prodotto trovato.</p>';
+        return;
+      }
+
+      entries.forEach(([id, p]) => {
+        const catName = storeData.categorie[p.catId] ? storeData.categorie[p.catId].nome : "Senza categoria";
+        const priceBadge = p.prezzo ? `<span class="font-bold text-emerald-700">€ ${p.prezzo}</span>` : `<span class="text-slate-400 italic">Prezzo in negozio</span>`;
+        const imgHtml = p.foto
+          ? `<img src="${p.foto}" class="w-12 h-12 rounded-xl object-cover shrink-0 border">`
+          : `<div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold text-sm">${p.nome.substring(0,2).toUpperCase()}</div>`;
+
+        list.innerHTML += `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${imgHtml}
+              <div class="min-w-0">
+                <p class="font-bold text-sm truncate ${p.disponibile ? 'text-slate-800' : 'text-slate-400 line-through'}">${p.nome}</p>
+                <p class="text-[11px] text-slate-500">${catName} • ${priceBadge}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="toggleAvailable('${id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${p.disponibile ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+                ${p.disponibile ? 'Disponibile' : 'Terminato'}
+              </button>
+              <button onclick="editProduct('${id}')" class="p-2 rounded-lg bg-blue-50 text-blue-600 text-xs">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button onclick="deleteProduct('${id}')" class="p-2 rounded-lg bg-red-50 text-red-600 text-xs">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    // --- IMPOSTAZIONI & BACKUP ---
+    function saveSettings() {
+      const payload = {
+        whatsapp: document.getElementById('setWhatsapp').value.trim(),
+        avviso: document.getElementById('setAvviso').value.trim(),
+        orari: document.getElementById('setOrari').value.trim(),
+        pin: document.getElementById('setPin').value.trim() || "1234"
+      };
+      db.ref('negozio_spesa/impostazioni').set(payload).then(() => alert("Impostazioni salvate!"));
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(storeData, null, 2)], { type: "application/json" });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `market-troiano-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (confirm("Sostituire i dati attuali con questo backup?")) {
+            db.ref('negozio_spesa').set(parsed);
+          }
+        } catch (err) {
+          alert("File JSON non valido.");
+        }
+      };
+      reader.readAsText(file);
+    }
+  </script>
+</body>
+</html>
