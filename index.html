@@ -25,18 +25,28 @@
     .font-serif-brand { font-family: 'Playfair Display', serif; }
     .font-script-brand { font-family: 'Great Vibes', cursive; }
 
-    /* Effetto Carta Paglia sottile */
     .bg-bottega {
       background-color: #FAF8F4;
       background-image: radial-gradient(#e5dfd3 0.6px, transparent 0.6px);
       background-size: 16px 16px;
     }
 
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
     @keyframes popIn {
       0% { transform: scale(0.95); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
     .animate-pop { animation: popIn 0.2s ease-out; }
+
+    @keyframes bagBounce {
+      0% { transform: scale(1) rotate(0deg); }
+      30% { transform: scale(1.22) rotate(-8deg); }
+      60% { transform: scale(0.95) rotate(5deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .animate-bag-bounce { animation: bagBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
   </style>
 </head>
 <body class="bg-bottega pb-32">
@@ -45,7 +55,6 @@
   <header id="mainHeader" class="bg-white/95 backdrop-blur-md border-b border-stone-200/80 pt-3.5 pb-3 px-4 sticky top-0 z-30 shadow-sm transition-colors">
     <div class="max-w-2xl mx-auto flex justify-between items-center gap-3">
       <div onclick="backToCategories()" class="flex items-center gap-3 cursor-pointer">
-        <!-- Logo PNG caricato su GitHub, con fallback tipografico identico -->
         <img id="brandLogoImg" src="logo.png" alt="Market Troiano" class="h-11 w-auto object-contain"
              onerror="this.style.display='none'; document.getElementById('brandLogoFallback').classList.remove('hidden');">
         <div id="brandLogoFallback" class="hidden leading-none">
@@ -71,6 +80,14 @@
   </header>
 
   <main class="max-w-2xl mx-auto p-4 space-y-5">
+    <!-- Banner Chiusura / Festività (se impostato) -->
+    <div id="chiusuraBanner" class="hidden bg-red-50 border border-red-200 text-red-950 p-3.5 rounded-2xl text-xs font-semibold flex items-start gap-3 shadow-sm animate-pop">
+      <div class="w-7 h-7 rounded-lg bg-red-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+        <i class="fa-solid fa-calendar-xmark text-xs"></i>
+      </div>
+      <span id="chiusuraText" class="leading-relaxed"></span>
+    </div>
+
     <!-- Banner Avviso Dinamico -->
     <div id="avvisoBanner" class="hidden bg-amber-50 border border-amber-300/80 text-amber-950 p-3.5 rounded-2xl text-xs font-semibold flex items-start gap-3 shadow-sm animate-pop">
       <div class="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
@@ -88,22 +105,50 @@
       </button>
     </div>
 
-    <!-- VISTA 1: HOME CON CATEGORIE E CONFIGURATORE PANINI -->
+    <!-- VISTA 1: HOME CON OFFERTE, SPECIALI E CATEGORIE -->
     <div id="homeCategoriesView" class="space-y-5">
-      <!-- Card Crea il tuo Panino -->
-      <div id="paninoPromoCard" onclick="handlePaninoCardClick()" class="relative overflow-hidden bg-gradient-to-br from-[#222834] via-[#2c3444] to-[#1a1f29] text-white rounded-3xl p-5 shadow-lg cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3 border border-amber-400/20">
-        <div class="relative z-10">
-          <span id="paninoBadge" class="bg-amber-500 text-[#222834] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm">
-            Fatto al momento
-          </span>
-          <h2 class="font-serif-brand font-extrabold text-xl leading-tight mt-1.5 text-[#FAF8F4]">Crea il tuo Panino Farcito</h2>
-          <p id="paninoSubtitle" class="text-xs text-stone-300 mt-1">Scegli il pane fresco, l'affettato dal banco e il formaggio</p>
+
+      <!-- Vetrina Orizzontale Offerte della Settimana (visibile solo se ci sono prodotti in offerta) -->
+      <div id="offersSection" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="font-serif-brand font-extrabold text-lg text-[#222834] flex items-center gap-1.5">
+            <i class="fa-solid fa-fire text-red-600 text-base"></i> Offerte della Settimana
+          </h2>
+          <span class="text-[11px] font-bold text-red-700 bg-red-50 px-2.5 py-0.5 rounded-full">Scorri →</span>
         </div>
-        <div class="w-14 h-14 bg-amber-500/20 border border-amber-400/30 rounded-2xl flex items-center justify-center text-2xl text-amber-400 shrink-0 relative z-10">
-          <i class="fa-solid fa-burger"></i>
+        <div id="offersCarousel" class="flex gap-3 overflow-x-auto pb-2 no-scrollbar"></div>
+      </div>
+
+      <!-- Card Speciali: Crea il tuo Panino + Cesti Natalizi -->
+      <div class="space-y-3">
+        <!-- Panino Farcito -->
+        <div id="paninoPromoCard" onclick="handlePaninoCardClick()" class="relative overflow-hidden bg-gradient-to-br from-[#222834] via-[#2c3444] to-[#1a1f29] text-white rounded-3xl p-5 shadow-lg cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3 border border-amber-400/20">
+          <div class="relative z-10">
+            <span id="paninoBadge" class="bg-amber-500 text-[#222834] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm">
+              Fatto al momento
+            </span>
+            <h2 class="font-serif-brand font-extrabold text-xl leading-tight mt-1.5 text-[#FAF8F4]">Crea il tuo Panino Farcito</h2>
+            <p id="paninoSubtitle" class="text-xs text-stone-300 mt-1">Scegli il pane fresco, l'affettato dal banco e il formaggio</p>
+          </div>
+          <div class="w-14 h-14 bg-amber-500/20 border border-amber-400/30 rounded-2xl flex items-center justify-center text-2xl text-amber-400 shrink-0 relative z-10">
+            <i class="fa-solid fa-burger"></i>
+          </div>
+          <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-amber-500/10 pointer-events-none"></div>
         </div>
-        <!-- Decorazione sfondo -->
-        <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-amber-500/10 pointer-events-none"></div>
+
+        <!-- Cesti Natalizi su Misura -->
+        <div id="cestiPromoCard" onclick="openCestiModal()" class="relative overflow-hidden bg-gradient-to-r from-[#7f1d1d] via-[#991b1b] to-[#631515] text-white rounded-3xl p-4 shadow-md cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3 border border-amber-300/30">
+          <div class="relative z-10">
+            <span class="bg-amber-300 text-red-950 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+              Idee Regalo
+            </span>
+            <h2 class="font-serif-brand font-extrabold text-lg leading-tight mt-1 text-amber-50">Componi il tuo Cesto Natalizio</h2>
+            <p class="text-xs text-red-100 mt-0.5">Scegli il budget, dolce o salato e il biglietto d'auguri</p>
+          </div>
+          <div class="w-12 h-12 bg-white/15 border border-amber-300/30 rounded-2xl flex items-center justify-center text-xl text-amber-300 shrink-0 relative z-10">
+            <i class="fa-solid fa-gift"></i>
+          </div>
+        </div>
       </div>
 
       <!-- Griglia Reparti -->
@@ -165,18 +210,26 @@
     </footer>
   </main>
 
-  <!-- BARRA CARRELLO FISSA IN BASSO -->
+  <!-- BARRA CARRELLO FISSA IN BASSO CON SACCHETTO KRAFT ANIMATO -->
   <div id="cartBar" class="hidden fixed bottom-0 inset-x-0 bg-[#222834] text-white border-t border-white/10 shadow-2xl p-3.5 z-40">
     <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-amber-500 text-[#222834] flex items-center justify-center font-extrabold text-base shadow">
-          <span id="cartCount">0</span>
+      <div onclick="openCheckoutModal()" class="flex items-center gap-3.5 cursor-pointer">
+        <!-- Illustrazione Sacchetto Carta Kraft + Badge Oro -->
+        <div id="kraftBagIcon" class="relative w-12 h-12 rounded-2xl bg-[#c99b63] border-2 border-[#a87c47] flex items-center justify-center shadow-md shrink-0">
+          <!-- Manici del sacchetto -->
+          <div class="absolute -top-2 w-5 h-2.5 border-2 border-[#a87c47] rounded-t-full"></div>
+          <i class="fa-solid fa-bag-shopping text-[#222834] text-xl"></i>
+          <!-- Numerino Oro -->
+          <span id="cartCount" class="absolute -top-2 -right-2 min-w-[22px] h-[22px] px-1 rounded-full bg-amber-400 text-[#222834] border-2 border-[#222834] font-extrabold text-xs flex items-center justify-center shadow">
+            0
+          </span>
         </div>
         <div>
           <p class="text-[11px] text-stone-300">Il tuo sacchetto spesa</p>
-          <p class="font-bold text-sm text-white">Pronto per l'invio</p>
+          <p class="font-bold text-sm text-white">Tocca per controllare</p>
         </div>
       </div>
+
       <button onclick="openCheckoutModal()" class="bg-amber-500 hover:bg-amber-400 text-[#222834] font-extrabold px-5 py-3 rounded-xl text-sm shadow-md flex items-center gap-2 transition">
         <span>Vedi & Invia</span>
         <i class="fa-solid fa-arrow-right"></i>
@@ -197,7 +250,6 @@
         </button>
       </div>
 
-      <!-- Anteprima live del panino -->
       <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-3 text-xs">
         <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 block">Il tuo panino:</span>
         <p id="paninoLivePreview" class="font-bold text-sm text-[#222834] mt-0.5">Scegli gli ingredienti qui sotto...</p>
@@ -240,7 +292,60 @@
     </div>
   </div>
 
-  <!-- MODALE RIEPILOGO & INVIO WHATSAPP -->
+  <!-- MODALE CONFIGURATORE CESTI NATALIZI -->
+  <div id="cestiModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-stone-100 pb-3">
+        <div>
+          <h2 class="font-serif-brand font-extrabold text-xl text-red-900">Cesto Natalizio su Misura</h2>
+          <p class="text-xs text-stone-500">Lo confezioniamo con cura noi per te</p>
+        </div>
+        <button onclick="closeCestiModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label class="text-xs font-extrabold text-[#222834] uppercase tracking-wider">1. Scegli il Budget *</label>
+          <select id="cestoBudgetSelect" onchange="toggleCustomCestoBudget()" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-stone-50 font-bold">
+            <option value="20,00">Cesto Piccolo — € 20,00</option>
+            <option value="30,00" selected>Cesto Classico — € 30,00</option>
+            <option value="50,00">Cesto Ricco — € 50,00</option>
+            <option value="80,00">Cesto Gran Gala — € 80,00</option>
+            <option value="CUSTOM">Importo a scelta...</option>
+          </select>
+          <input id="cestoBudgetCustom" type="text" placeholder="Scrivi cifra (es. 40,00)" class="hidden w-full border border-amber-400 rounded-xl p-2.5 text-sm mt-2 bg-amber-50/40">
+        </div>
+
+        <div>
+          <label class="text-xs font-extrabold text-[#222834] uppercase tracking-wider">2. Tipologia di Cesto *</label>
+          <select id="cestoTipoSelect" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-stone-50 font-semibold">
+            <option value="Misto Tradizionale (Dolce + Salato + Vino)">Misto Tradizionale (Dolce + Salato + Vino)</option>
+            <option value="Dolce & Panettone Artigianale">Dolce & Panettone Artigianale</option>
+            <option value="Salato, Salumi & Formaggi Tipici">Salato, Salumi & Formaggi Tipici</option>
+            <option value="Vini, Bollicine & Stuzzicheria">Vini, Bollicine & Stuzzicheria</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="text-xs font-extrabold text-[#222834] uppercase tracking-wider">3. Preferenze Prodotti (Opzionale)</label>
+          <input id="cestoPreferenze" type="text" placeholder="Es. Pandoro invece del panettone, niente piccante..." class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
+        </div>
+
+        <div>
+          <label class="text-xs font-extrabold text-[#222834] uppercase tracking-wider">4. Testo Biglietto d'Auguri (Opzionale)</label>
+          <input id="cestoBiglietto" type="text" placeholder="Es. Buon Natale da Marco e Giulia!" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
+        </div>
+      </div>
+
+      <button onclick="addCestoToCart()" class="w-full bg-red-800 hover:bg-red-900 text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-lg transition">
+        + Aggiungi Cesto al Sacchetto
+      </button>
+    </div>
+  </div>
+
+  <!-- MODALE RIEPILOGO RAGGRUPPATO PER REPARTO & INVIO WHATSAPP -->
   <div id="checkoutModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl">
       <div class="flex justify-between items-center border-b border-stone-100 pb-3">
@@ -255,7 +360,8 @@
         </button>
       </div>
 
-      <div id="cartItemsList" class="divide-y divide-stone-100 max-h-60 overflow-y-auto"></div>
+      <!-- Lista raggruppata per reparto -->
+      <div id="cartItemsList" class="space-y-3 max-h-64 overflow-y-auto pr-1"></div>
 
       <div class="bg-[#FAF8F4] border border-stone-200/80 p-3 rounded-xl text-xs text-stone-600">
         <i class="fa-solid fa-scale-balanced text-amber-600 mr-1"></i>
@@ -279,7 +385,7 @@
         <div id="customPickupBox" class="hidden grid grid-cols-2 gap-2 bg-amber-50/70 p-3 rounded-xl border border-amber-200/70">
           <div>
             <label class="text-[11px] font-bold text-amber-900">Giorno *</label>
-            <input id="pickupDate" type="date" class="w-full border border-stone-200 rounded-lg p-2 text-xs mt-1 bg-white">
+            <input id="pickupDate" type="date" onchange="validateSelectedDate()" class="w-full border border-stone-200 rounded-lg p-2 text-xs mt-1 bg-white">
           </div>
           <div>
             <label class="text-[11px] font-bold text-amber-900">Orario indicativo *</label>
@@ -299,8 +405,33 @@
     </div>
   </div>
 
+  <!-- MODALE SCHERMATA DI RINGRAZIAMENTO POST-ORDINE -->
+  <div id="thankYouModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 text-center space-y-4 shadow-2xl animate-pop">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-3xl shadow-inner">
+        <i class="fa-solid fa-check"></i>
+      </div>
+      <div>
+        <h2 class="font-serif-brand font-extrabold text-2xl text-[#222834]">Grazie <span id="tyClientName"></span>!</h2>
+        <p class="text-xs text-stone-500 mt-1">La tua lista della spesa è pronta per il banco.</p>
+      </div>
+
+      <div class="bg-[#FAF8F4] border border-stone-200 rounded-2xl p-4 text-left space-y-2 text-xs">
+        <p><span class="text-stone-400 font-bold uppercase text-[10px] block">Ritiro previsto:</span> <b id="tyPickupTime" class="text-sm text-[#222834]"></b></p>
+        <p class="text-stone-600 pt-1 border-t border-stone-200/70">
+          <i class="fa-solid fa-store text-amber-600 mr-1"></i>
+          Quando arrivi in <b>Via Gargano 148</b>, comunica semplicemente il tuo nome al banco salumeria per ritirare il sacchetto senza fila.
+        </p>
+      </div>
+
+      <button onclick="closeThankYouModal()" class="w-full bg-[#222834] hover:bg-slate-800 text-white font-bold py-3.5 rounded-2xl text-sm">
+        Torna al Negozio
+      </button>
+    </div>
+  </div>
+
   <script>
-    // Genera Manifest PWA & Icona App al volo per "Aggiungi a schermata Home"
+    // Genera Manifest PWA & Icona App al volo
     (function setupPWA() {
       try {
         const canvas = document.createElement('canvas');
@@ -352,13 +483,13 @@
     let activeCatId = null;
     let cart = [];
     let paninoQtyTemp = 1;
+    let deepLinkHandled = false;
 
     window.addEventListener('DOMContentLoaded', () => {
       const today = new Date().toISOString().split('T')[0];
       document.getElementById('pickupDate').value = today;
       document.getElementById('pickupDate').min = today;
 
-      // Recupera nome cliente memorizzato
       const savedClientName = localStorage.getItem('mt_client_name');
       if (savedClientName) {
         document.getElementById('clientName').value = savedClientName;
@@ -376,6 +507,14 @@
       // Tema Natale vs Standard
       const isNatale = imp.tema === 'natale';
       document.getElementById('seasonBadge').classList.toggle('hidden', !isNatale);
+
+      // Banner Chiusura / Ferie
+      if (imp.chiusuraMsg) {
+        document.getElementById('chiusuraText').textContent = imp.chiusuraMsg;
+        document.getElementById('chiusuraBanner').classList.remove('hidden');
+      } else {
+        document.getElementById('chiusuraBanner').classList.add('hidden');
+      }
 
       // Banner avviso
       if (imp.avviso) {
@@ -396,12 +535,45 @@
         callBtn.classList.remove('hidden');
       }
 
+      // Cesti Natalizi card visibility
+      document.getElementById('cestiPromoCard').classList.toggle('hidden', imp.cestiAttivo === false);
+
       updatePaninoCardState();
+      renderOffersCarousel();
       renderCategoriesHome();
+
+      // Gestione Deep Link (?cat=..., ?panini=1, ?cesti=1) al primo caricamento
+      if (!deepLinkHandled) {
+        deepLinkHandled = true;
+        const params = new URLSearchParams(window.location.search);
+        const catParam = params.get('cat');
+        if (catParam && storeData.categorie[catParam] && storeData.categorie[catParam].attiva) {
+          openCategory(catParam);
+        } else if (params.get('panini') === '1' && imp.paniniAttivo !== false) {
+          openPaninoModal();
+        } else if (params.get('cesti') === '1' && imp.cestiAttivo !== false) {
+          openCestiModal();
+        }
+      }
+
       if (activeCatId || document.getElementById('searchClient').value.trim()) {
         renderFilteredProducts();
       }
     });
+
+    function getClosedDatesList() {
+      const raw = storeData.impostazioni.chiusuraDate || "";
+      return raw.split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    function validateSelectedDate() {
+      const inp = document.getElementById('pickupDate');
+      const closed = getClosedDatesList();
+      if (closed.includes(inp.value)) {
+        alert("Attenzione: in questa data il negozio è chiuso per festività/ferie. Seleziona un altro giorno.");
+        inp.value = "";
+      }
+    }
 
     function updatePaninoCardState() {
       const isAvailable = storeData.impostazioni.paniniAttivo !== false;
@@ -412,7 +584,7 @@
 
       if (isAvailable) {
         card.className = isNatale
-          ? "relative overflow-hidden bg-gradient-to-br from-[#7f1d1d] via-[#991b1b] to-[#222834] text-white rounded-3xl p-5 shadow-lg cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3 border border-amber-400/40"
+          ? "relative overflow-hidden bg-gradient-to-br from-[#222834] via-[#2c3444] to-[#1a1f29] text-white rounded-3xl p-5 shadow-lg cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3 border border-amber-400/30"
           : "relative overflow-hidden bg-gradient-to-br from-[#222834] via-[#2c3444] to-[#1a1f29] text-white rounded-3xl p-5 shadow-lg cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3 border border-amber-400/20";
         badge.textContent = "Fatto al momento";
         badge.className = "bg-amber-500 text-[#222834] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm";
@@ -431,6 +603,74 @@
         return;
       }
       openPaninoModal();
+    }
+
+    // --- VETRINA OFFERTE DELLA SETTIMANA ---
+    function renderOffersCarousel() {
+      const sec = document.getElementById('offersSection');
+      const carousel = document.getElementById('offersCarousel');
+
+      const validCatIds = new Set(
+        Object.entries(storeData.categorie).filter(([_, c]) => c.attiva).map(([id]) => id)
+      );
+
+      const offers = Object.entries(storeData.prodotti)
+        .filter(([_, p]) => p.inOfferta && p.disponibile && validCatIds.has(p.catId))
+        .sort((a, b) => a[1].nome.localeCompare(b[1].nome, 'it'));
+
+      if (offers.length === 0) {
+        sec.classList.add('hidden');
+        return;
+      }
+
+      sec.classList.remove('hidden');
+      carousel.innerHTML = "";
+
+      offers.forEach(([id, p]) => {
+        const imgHtml = p.foto
+          ? `<img src="${p.foto}" class="w-full h-24 object-cover rounded-2xl border border-stone-100">`
+          : `<div class="w-full h-24 rounded-2xl bg-red-50 text-red-800 flex items-center justify-center font-serif-brand font-extrabold text-xl">${p.nome.substring(0,2).toUpperCase()}</div>`;
+
+        carousel.innerHTML += `
+          <div class="w-44 shrink-0 bg-white rounded-3xl p-3 border border-red-200/80 shadow-sm flex flex-col justify-between space-y-2">
+            <div>
+              <div class="relative">
+                ${imgHtml}
+                <span class="absolute top-1.5 left-1.5 bg-red-600 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full shadow">OFFERTA</span>
+              </div>
+              <h3 class="font-bold text-xs text-[#222834] line-clamp-2 mt-2 leading-snug">${p.nome}</h3>
+            </div>
+            <div>
+              <div class="flex items-baseline gap-1.5 mb-1.5">
+                ${p.prezzo ? `<span class="font-extrabold text-sm text-red-700">€ ${p.prezzo}</span>` : `<span class="text-[10px] text-stone-400">In promo</span>`}
+                ${p.prezzoBarrato ? `<span class="text-[11px] text-stone-400 line-through">€ ${p.prezzoBarrato}</span>` : ''}
+              </div>
+              <button id="btn_offer_${id}" onclick="quickAddOffer('${id}')" class="w-full bg-[#222834] hover:bg-slate-800 text-white text-[11px] font-bold py-1.5 rounded-xl transition">
+                + Aggiungi
+              </button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function quickAddOffer(id) {
+      const p = storeData.prodotti[id];
+      if (!p) return;
+      const catName = storeData.categorie[p.catId]?.nome || "Offerte";
+      if (p.tipo === 'peso') {
+        cart.push({ nome: p.nome, isCountable: false, qty: "100g", cat: catName, prezzo: p.prezzo || "" });
+      } else {
+        const existingIdx = cart.findIndex(item => item.prodId === id && item.isCountable);
+        if (existingIdx > -1) {
+          cart[existingIdx].count += 1;
+          cart[existingIdx].qty = `${cart[existingIdx].count} pz`;
+        } else {
+          cart.push({ prodId: id, nome: p.nome, isCountable: true, count: 1, qty: "1 pz", cat: catName, prezzo: p.prezzo || "" });
+        }
+      }
+      flashButtonAdded('btn_offer_' + id);
+      updateCartUI(true);
     }
 
     // --- NAVIGAZIONE CATEGORIE HOME ---
@@ -549,6 +789,13 @@
           ? `<img src="${p.foto}" class="w-20 h-20 rounded-2xl object-cover shrink-0 border border-stone-200/80">`
           : `<div class="w-20 h-20 rounded-2xl bg-[#FAF8F4] border border-stone-200/70 text-[#222834] flex items-center justify-center shrink-0 font-serif-brand font-extrabold text-lg">${p.nome.substring(0,2).toUpperCase()}</div>`;
 
+        let priceHtml = `<span class="text-[11px] text-stone-400">A peso</span>`;
+        if (p.prezzo) {
+          priceHtml = p.prezzoBarrato
+            ? `<div class="flex items-center gap-1"><span class="text-[11px] text-stone-400 line-through">€ ${p.prezzoBarrato}</span><span class="font-extrabold text-sm text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded-lg">€ ${p.prezzo}</span></div>`
+            : `<span class="font-extrabold text-sm text-[#222834] bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-lg">€ ${p.prezzo}</span>`;
+        }
+
         let selectorHtml = "";
         if (!p.disponibile) {
           selectorHtml = `<span class="inline-block bg-red-100 text-red-700 text-xs font-bold px-3 py-1 rounded-lg mt-2">Terminato per oggi</span>`;
@@ -600,7 +847,7 @@
             <div class="flex-1 min-w-0">
               <div class="flex justify-between items-start gap-2">
                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">${catName}</span>
-                ${p.prezzo ? `<span class="font-extrabold text-sm text-[#222834] bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-lg">€ ${p.prezzo}</span>` : `<span class="text-[11px] text-stone-400">A peso</span>`}
+                ${priceHtml}
               </div>
               <h3 class="font-bold text-sm text-[#222834] leading-snug mt-0.5">${p.nome}</h3>
               ${p.note ? `<p class="text-xs text-stone-500 mt-0.5 line-clamp-2">${p.note}</p>` : ''}
@@ -732,11 +979,62 @@
       });
 
       if (navigator.vibrate) navigator.vibrate(30);
-      updateCartUI();
+      updateCartUI(true);
       closePaninoModal();
     }
 
-    // --- CARRELLO ---
+    // --- CONFIGURATORE CESTI NATALIZI ---
+    function openCestiModal() {
+      document.getElementById('cestoPreferenze').value = "";
+      document.getElementById('cestoBiglietto').value = "";
+      document.getElementById('cestoBudgetSelect').value = "30,00";
+      document.getElementById('cestoBudgetCustom').classList.add('hidden');
+      document.getElementById('cestiModal').classList.remove('hidden');
+    }
+
+    function closeCestiModal() {
+      document.getElementById('cestiModal').classList.add('hidden');
+    }
+
+    function toggleCustomCestoBudget() {
+      const val = document.getElementById('cestoBudgetSelect').value;
+      const inp = document.getElementById('cestoBudgetCustom');
+      inp.classList.toggle('hidden', val !== 'CUSTOM');
+      if (val === 'CUSTOM') inp.focus();
+    }
+
+    function addCestoToCart() {
+      let budget = document.getElementById('cestoBudgetSelect').value;
+      if (budget === 'CUSTOM') {
+        budget = document.getElementById('cestoBudgetCustom').value.trim();
+        if (!budget) {
+          alert("Inserisci l'importo desiderato per il cesto.");
+          return;
+        }
+      }
+      const tipo = document.getElementById('cestoTipoSelect').value;
+      const pref = document.getElementById('cestoPreferenze').value.trim();
+      const biglietto = document.getElementById('cestoBiglietto').value.trim();
+
+      let desc = `Cesto Natalizio (${tipo})`;
+      if (pref) desc += ` - Pref: ${pref}`;
+      if (biglietto) desc += ` - Biglietto: "${biglietto}"`;
+
+      cart.push({
+        nome: desc,
+        isCountable: true,
+        count: 1,
+        qty: "1 pz",
+        cat: "Cesti Natalizi",
+        prezzo: budget
+      });
+
+      if (navigator.vibrate) navigator.vibrate(30);
+      updateCartUI(true);
+      closeCestiModal();
+    }
+
+    // --- CARRELLO RAGGRUPPATO & SACCHETTO ANIMATO ---
     function addProductToCart(id) {
       const p = storeData.prodotti[id];
       const qtyEl = document.getElementById('qty_' + id);
@@ -783,7 +1081,7 @@
       }
 
       flashButtonAdded('btn_add_' + id);
-      updateCartUI();
+      updateCartUI(true);
     }
 
     function addExtraItem() {
@@ -793,7 +1091,7 @@
       cart.push({ nome: val, isCountable: false, qty: "Richiesta extra", cat: "Scaffali / Extra", prezzo: "" });
       inp.value = "";
       flashButtonAdded('addExtraBtn');
-      updateCartUI();
+      updateCartUI(true);
     }
 
     function updateCartItemCount(index, delta) {
@@ -805,27 +1103,34 @@
       } else {
         item.qty = `${item.count} pz`;
       }
-      updateCartUI();
+      updateCartUI(false);
       renderCartModal();
     }
 
     function removeFromCart(index) {
       cart.splice(index, 1);
-      updateCartUI();
+      updateCartUI(false);
       renderCartModal();
     }
 
     function clearFullCart() {
       if (!confirm("Vuoi svuotare tutto il sacchetto?")) return;
       cart = [];
-      updateCartUI();
+      updateCartUI(false);
       closeCheckoutModal();
     }
 
-    function updateCartUI() {
+    function updateCartUI(bounceBag = false) {
       const totalItems = cart.reduce((acc, item) => acc + (item.isCountable ? item.count : 1), 0);
       document.getElementById('cartCount').textContent = totalItems;
       document.getElementById('cartBar').classList.toggle('hidden', cart.length === 0);
+
+      if (bounceBag && cart.length > 0) {
+        const bag = document.getElementById('kraftBagIcon');
+        bag.classList.remove('animate-bag-bounce');
+        void bag.offsetWidth; // trigger reflow
+        bag.classList.add('animate-bag-bounce');
+      }
     }
 
     function openCheckoutModal() {
@@ -848,26 +1153,49 @@
         closeCheckoutModal();
         return;
       }
-      list.innerHTML = "";
+
+      // Raggruppa per reparto mantenendo l'indice originale nel carrello
+      const groups = {};
       cart.forEach((item, idx) => {
-        const controls = item.isCountable
-          ? `<div class="flex items-center gap-1.5 shrink-0">
-               <button onclick="updateCartItemCount(${idx}, -1)" class="w-7 h-7 rounded-lg bg-stone-100 font-extrabold text-xs">-</button>
-               <span class="text-xs font-extrabold w-6 text-center">${item.count}</span>
-               <button onclick="updateCartItemCount(${idx}, 1)" class="w-7 h-7 rounded-lg bg-[#222834] text-white font-extrabold text-xs">+</button>
-             </div>`
-          : `<button onclick="removeFromCart(${idx})" class="text-red-500 p-2 text-xs shrink-0"><i class="fa-solid fa-trash"></i></button>`;
+        const cat = item.cat || "Reparto";
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push({ item, idx });
+      });
+
+      list.innerHTML = "";
+      Object.entries(groups).forEach(([catName, entries]) => {
+        let rowsHtml = entries.map(({ item, idx }) => {
+          const controls = item.isCountable
+            ? `<div class="flex items-center gap-1.5 shrink-0">
+                 <button onclick="updateCartItemCount(${idx}, -1)" class="w-7 h-7 rounded-lg bg-stone-100 font-extrabold text-xs">-</button>
+                 <span class="text-xs font-extrabold w-6 text-center">${item.count}</span>
+                 <button onclick="updateCartItemCount(${idx}, 1)" class="w-7 h-7 rounded-lg bg-[#222834] text-white font-extrabold text-xs">+</button>
+               </div>`
+            : `<button onclick="removeFromCart(${idx})" class="text-red-500 p-2 text-xs shrink-0"><i class="fa-solid fa-trash"></i></button>`;
+
+          return `
+            <div class="py-2 flex justify-between items-center gap-2 border-b border-stone-100 last:border-0">
+              <div class="min-w-0">
+                <p class="font-bold text-xs text-[#222834] leading-snug">${item.nome}</p>
+                <p class="text-[11px] text-stone-500"><b>${item.qty}</b> ${item.prezzo ? `(€ ${item.prezzo})` : ''}</p>
+              </div>
+              ${controls}
+            </div>
+          `;
+        }).join('');
 
         list.innerHTML += `
-          <div class="py-2.5 flex justify-between items-center gap-2">
-            <div class="min-w-0">
-              <p class="font-bold text-sm text-[#222834] leading-snug">${item.nome}</p>
-              <p class="text-xs text-stone-500">${item.cat} • <b>${item.qty}</b> ${item.prezzo ? `(€ ${item.prezzo})` : ''}</p>
-            </div>
-            ${controls}
+          <div class="bg-[#FAF8F4] rounded-2xl p-3 border border-stone-200/70">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 mb-1">${catName}</p>
+            <div>${rowsHtml}</div>
           </div>
         `;
       });
+    }
+
+    function closeThankYouModal() {
+      document.getElementById('thankYouModal').classList.add('hidden');
+      backToCategories();
     }
 
     function sendWhatsAppOrder() {
@@ -885,9 +1213,6 @@
         return;
       }
 
-      // Salva il nome sul dispositivo del cliente per la prossima volta
-      localStorage.setItem('mt_client_name', nome);
-
       let orarioText = "Appena pronto";
       if (pickupType === 'programmato') {
         const d = document.getElementById('pickupDate').value;
@@ -896,10 +1221,29 @@
           alert("Seleziona sia il giorno che l'orario di ritiro.");
           return;
         }
+        if (getClosedDatesList().includes(d)) {
+          alert("La data selezionata corrisponde a un giorno di chiusura. Scegli un'altra data.");
+          return;
+        }
         const [yyyy, mm, dd] = d.split('-');
         orarioText = `${dd}/${mm}/${yyyy} alle ore ${h}`;
       }
 
+      localStorage.setItem('mt_client_name', nome);
+
+      // 1. Salva l'ordine sul Monitor Ordini PC del negozio
+      const orderId = 'ord_' + Date.now();
+      const orderPayload = {
+        cliente: nome,
+        ritiro: orarioText,
+        note: note,
+        items: cart.map(c => ({ nome: c.nome, qty: c.qty, cat: c.cat, prezzo: c.prezzo || "" })),
+        stato: "nuovo",
+        timestamp: Date.now()
+      };
+      db.ref('negozio_spesa/ordini/' + orderId).set(orderPayload);
+
+      // 2. Prepara messaggio WhatsApp
       let msg = `🛒 *NUOVO ORDINE - MARKET TROIANO*\n`;
       msg += `👤 *Cliente:* ${nome}\n`;
       msg += `🕒 *Ritiro:* ${orarioText}\n\n`;
@@ -913,6 +1257,15 @@
       if (note) {
         msg += `\n📝 *Note:* ${note}`;
       }
+
+      // 3. Svuota carrello e mostra schermata di ringraziamento
+      cart = [];
+      updateCartUI(false);
+      closeCheckoutModal();
+
+      document.getElementById('tyClientName').textContent = nome;
+      document.getElementById('tyPickupTime').textContent = orarioText;
+      document.getElementById('thankYouModal').classList.remove('hidden');
 
       const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
       window.open(url, '_blank');
