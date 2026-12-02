@@ -8,7 +8,6 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-  <!-- Libreria Excel (.xlsx) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 pb-20">
@@ -134,8 +133,12 @@
           </div>
         </div>
 
-        <div>
-          <input id="prodNote" type="text" placeholder="Descrizione breve o note (es. Dolce, stagionato 24 mesi, offerta valida fino a sabato)" class="w-full border rounded-xl p-2.5 text-xs">
+        <div class="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
+          <input id="prodNote" type="text" placeholder="Descrizione breve o note (es. Dolce, stagionato 24 mesi...)" class="flex-1 border rounded-xl p-2.5 text-xs">
+          <label class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl text-xs font-bold text-amber-900 cursor-pointer shrink-0">
+            <input id="prodPerPanino" type="checkbox" class="w-4 h-4 accent-amber-600">
+            <span><i class="fa-solid fa-burger text-amber-600 mr-1"></i> Usabile nei Panini</span>
+          </label>
         </div>
 
         <div id="fotoPreviewWrap" class="hidden flex items-center gap-3 bg-slate-50 p-2 rounded-xl">
@@ -198,7 +201,7 @@
           </button>
         </div>
         <p class="text-xs text-slate-500">
-          Esporta tutti i prodotti su Excel per modificarli velocemente al PC, oppure importa un file <b>.xlsx</b> con decine di prodotti in un clic. (Le foto già caricate non vengono perse).
+          Esporta tutti i prodotti su Excel per modificarli velocemente al PC, oppure importa un file <b>.xlsx</b> con decine di prodotti in un clic. (Nella colonna <b>Panino</b> scrivi <b>SI</b> o <b>NO</b>).
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button onclick="exportExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2">
@@ -219,7 +222,7 @@
             <input id="setPaniniAttivo" type="checkbox" class="w-4 h-4 accent-emerald-600"> Disponibile oggi
           </label>
         </div>
-        <p class="text-xs text-slate-500">Se deselezioni "Disponibile oggi" (o usi il tasto rapido nella scheda Prodotti), i clienti vedranno <b>"Terminati per oggi"</b>.</p>
+        <p class="text-xs text-slate-500">Nel configuratore panini compaiono solo i prodotti di queste due categorie che hanno la spunta <b>"Usabile nei Panini"</b> attiva.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="text-xs font-semibold text-slate-500">Categoria Salumi per Panini</label>
@@ -414,7 +417,6 @@
       const imp = storeData.impostazioni;
       const paniniOn = imp.paniniAttivo !== false;
 
-      // Aggiorna tasto rapido Panini nella tab Prodotti
       const qBtn = document.getElementById('quickPaniniToggleBtn');
       const qSub = document.getElementById('quickPaniniSub');
       if (paniniOn) {
@@ -677,6 +679,7 @@
       const tipo = document.getElementById('prodTipo').value;
       const prezzo = document.getElementById('prodPrezzo').value.trim();
       const note = document.getElementById('prodNote').value.trim();
+      const perPanino = document.getElementById('prodPerPanino').checked;
 
       if (!nome || !catId) {
         alert("Inserisci almeno il nome del prodotto e la categoria.");
@@ -690,6 +693,7 @@
         tipo,
         prezzo,
         note,
+        perPanino,
         foto: currentBase64Img,
         disponibile: existing ? existing.disponibile : true
       };
@@ -707,6 +711,7 @@
       document.getElementById('prodTipo').value = p.tipo || 'peso';
       document.getElementById('prodPrezzo').value = p.prezzo || '';
       document.getElementById('prodNote').value = p.note || '';
+      document.getElementById('prodPerPanino').checked = !!p.perPanino;
       currentBase64Img = p.foto || '';
       if (currentBase64Img) {
         document.getElementById('fotoPreview').src = currentBase64Img;
@@ -725,6 +730,7 @@
       document.getElementById('prodNome').value = "";
       document.getElementById('prodPrezzo').value = "";
       document.getElementById('prodNote').value = "";
+      document.getElementById('prodPerPanino').checked = false;
       document.getElementById('formProdTitle').textContent = "Nuovo Prodotto";
       document.getElementById('cancelEditBtn').classList.add('hidden');
       clearImage();
@@ -733,6 +739,11 @@
     function toggleAvailable(id) {
       const curr = storeData.prodotti[id].disponibile;
       db.ref('negozio_spesa/prodotti/' + id + '/disponibile').set(!curr);
+    }
+
+    function togglePaninoFlag(id) {
+      const curr = !!storeData.prodotti[id].perPanino;
+      db.ref('negozio_spesa/prodotti/' + id + '/perPanino').set(!curr);
     }
 
     function deleteProduct(id) {
@@ -759,6 +770,9 @@
         return;
       }
 
+      const catSalumi = storeData.impostazioni.paniniCatSalumi;
+      const catFormaggi = storeData.impostazioni.paniniCatFormaggi;
+
       entries.forEach(([id, p]) => {
         const catName = storeData.categorie[p.catId] ? storeData.categorie[p.catId].nome : "Senza categoria";
         const priceBadge = p.prezzo ? `<span class="font-bold text-emerald-700">€ ${p.prezzo}</span>` : `<span class="text-slate-400 italic">Prezzo in negozio</span>`;
@@ -766,18 +780,27 @@
           ? `<img src="${p.foto}" class="w-12 h-12 rounded-xl object-cover shrink-0 border">`
           : `<div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold text-sm">${p.nome.substring(0,2).toUpperCase()}</div>`;
 
+        // Mostra il badge rapido "Panino" per salumi/formaggi o se già spuntato
+        const showPaninoToggle = p.perPanino || p.catId === catSalumi || p.catId === catFormaggi;
+        const paninoBtnHtml = showPaninoToggle
+          ? `<button onclick="togglePaninoFlag('${id}')" title="Attiva/Disattiva nei Panini Farciti" class="px-2 py-1.5 rounded-lg text-[10px] font-bold ${p.perPanino ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-400'}">
+               <i class="fa-solid fa-burger"></i> ${p.perPanino ? 'Sì' : 'No'}
+             </button>`
+          : '';
+
         list.innerHTML += `
-          <div class="py-3 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
               ${imgHtml}
               <div class="min-w-0">
                 <p class="font-bold text-sm truncate ${p.disponibile ? 'text-slate-800' : 'text-slate-400 line-through'}">${p.nome}</p>
-                <p class="text-[11px] text-slate-500">${catName} • ${priceBadge}</p>
+                <p class="text-[11px] text-slate-500 truncate">${catName} • ${priceBadge}</p>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex items-center gap-1 shrink-0">
+              ${paninoBtnHtml}
               <button onclick="toggleAvailable('${id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${p.disponibile ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
-                ${p.disponibile ? 'Disponibile' : 'Terminato'}
+                ${p.disponibile ? 'Disp.' : 'Finito'}
               </button>
               <button onclick="editProduct('${id}')" class="p-2 rounded-lg bg-blue-50 text-blue-600 text-xs">
                 <i class="fa-solid fa-pen"></i>
@@ -801,16 +824,18 @@
           Tipo_Quantita: "peso",
           Prezzo: "",
           Note: "Dolce 24 mesi",
-          Disponibile: "SI"
+          Disponibile: "SI",
+          Panino: "SI"
         },
         {
           ID: "",
-          Nome: "Panettone Artigianale 1Kg",
-          Categoria: "Speciali & Offerte",
-          Tipo_Quantita: "pezzi",
-          Prezzo: "14,90",
-          Note: "Offerta Natale",
-          Disponibile: "SI"
+          Nome: "Ricotta Fresca Vaccina",
+          Categoria: "Formaggi",
+          Tipo_Quantita: "peso",
+          Prezzo: "",
+          Note: "Fresca di giornata",
+          Disponibile: "SI",
+          Panino: "NO"
         }
       ];
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -835,7 +860,8 @@
         Tipo_Quantita: p.tipo || "peso",
         Prezzo: p.prezzo || "",
         Note: p.note || "",
-        Disponibile: p.disponibile !== false ? "SI" : "NO"
+        Disponibile: p.disponibile !== false ? "SI" : "NO",
+        Panino: p.perPanino ? "SI" : "NO"
       }));
 
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -861,7 +887,6 @@
             return;
           }
 
-          // Mappa nome categoria -> ID esistente
           const catMap = {};
           let maxOrdine = 0;
           Object.entries(storeData.categorie).forEach(([id, c]) => {
@@ -881,7 +906,6 @@
             const catKey = catName.toLowerCase();
             let catId = catMap[catKey];
 
-            // Se la categoria non esiste, la crea al volo
             if (!catId) {
               catId = 'cat_' + (Date.now() + idx);
               maxOrdine++;
@@ -904,6 +928,9 @@
             const dispRaw = String(row.Disponibile || row.disponibile || "SI").trim().toUpperCase();
             const disponibile = !(dispRaw === "NO" || dispRaw === "0" || dispRaw === "FALSE");
 
+            const paninoRaw = String(row.Panino || row.panino || "NO").trim().toUpperCase();
+            const perPanino = (paninoRaw === "SI" || paninoRaw === "SÌ" || paninoRaw === "1" || paninoRaw === "TRUE");
+
             const existingId = String(row.ID || row.id || "").trim();
             const prodId = (existingId && storeData.prodotti[existingId]) ? existingId : ('prod_' + Date.now() + '_' + idx);
             const existingFoto = (existingId && storeData.prodotti[existingId]) ? (storeData.prodotti[existingId].foto || "") : "";
@@ -914,6 +941,7 @@
               tipo,
               prezzo,
               note,
+              perPanino,
               foto: existingFoto,
               disponibile
             };
