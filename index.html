@@ -2,99 +2,182 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Market Troiano - Ordina & Ritira</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#222834">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Market Troiano">
+  <title>Market Troiano - Bottega & Gastronomia | Ordina & Ritira</title>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-</head>
-<body class="bg-slate-50 text-slate-800 pb-28">
 
-  <!-- HEADER -->
-  <header class="bg-emerald-700 text-white pt-5 pb-4 px-4 shadow-md sticky top-0 z-30">
-    <div class="max-w-2xl mx-auto flex justify-between items-center">
-      <div>
-        <h1 class="text-xl font-extrabold tracking-tight">MARKET TROIANO</h1>
-        <p class="text-xs text-emerald-200"><i class="fa-solid fa-location-dot mr-1"></i> Via Gargano 148, Manfredonia</p>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #FAF8F4;
+      color: #222834;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-serif-brand { font-family: 'Playfair Display', serif; }
+    .font-script-brand { font-family: 'Great Vibes', cursive; }
+
+    /* Effetto Carta Paglia sottile */
+    .bg-bottega {
+      background-color: #FAF8F4;
+      background-image: radial-gradient(#e5dfd3 0.6px, transparent 0.6px);
+      background-size: 16px 16px;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.2s ease-out; }
+  </style>
+</head>
+<body class="bg-bottega pb-32">
+
+  <!-- HEADER CON LOGO UFFICIALE -->
+  <header id="mainHeader" class="bg-white/95 backdrop-blur-md border-b border-stone-200/80 pt-3.5 pb-3 px-4 sticky top-0 z-30 shadow-sm transition-colors">
+    <div class="max-w-2xl mx-auto flex justify-between items-center gap-3">
+      <div onclick="backToCategories()" class="flex items-center gap-3 cursor-pointer">
+        <!-- Logo PNG caricato su GitHub, con fallback tipografico identico -->
+        <img id="brandLogoImg" src="logo.png" alt="Market Troiano" class="h-11 w-auto object-contain"
+             onerror="this.style.display='none'; document.getElementById('brandLogoFallback').classList.remove('hidden');">
+        <div id="brandLogoFallback" class="hidden leading-none">
+          <span class="font-script-brand text-2xl text-[#222834] block -mb-1.5">Market</span>
+          <span class="font-serif-brand font-extrabold text-xl tracking-wider text-[#222834]">TROIANO</span>
+        </div>
+        <div class="hidden sm:block border-l border-stone-200 pl-3">
+          <p class="text-[11px] font-bold text-[#222834]"><i class="fa-solid fa-location-dot text-amber-600 mr-1"></i>Via Gargano 148</p>
+          <p class="text-[10px] text-stone-500">Manfredonia • Banco & Freschi</p>
+        </div>
       </div>
-      <span class="bg-emerald-800 text-emerald-100 text-[11px] font-bold px-3 py-1 rounded-full">
-        Ordina & Ritira
-      </span>
+
+      <div class="flex items-center gap-2">
+        <span id="seasonBadge" class="hidden bg-red-700 text-amber-200 border border-amber-400/50 text-[10px] font-extrabold px-2.5 py-1 rounded-full">
+          <i class="fa-solid fa-snowflake mr-1"></i>Natale
+        </span>
+        <span class="bg-[#222834] text-[#FAF8F4] text-[11px] font-bold px-3 py-1.5 rounded-full shadow-sm flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          Ordina & Ritira
+        </span>
+      </div>
     </div>
   </header>
 
-  <main class="max-w-2xl mx-auto p-4 space-y-4">
+  <main class="max-w-2xl mx-auto p-4 space-y-5">
     <!-- Banner Avviso Dinamico -->
-    <div id="avvisoBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-2xl text-xs font-medium flex items-start gap-2.5">
-      <i class="fa-solid fa-bullhorn text-amber-600 mt-0.5"></i>
-      <span id="avvisoText"></span>
+    <div id="avvisoBanner" class="hidden bg-amber-50 border border-amber-300/80 text-amber-950 p-3.5 rounded-2xl text-xs font-semibold flex items-start gap-3 shadow-sm animate-pop">
+      <div class="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+        <i class="fa-solid fa-bullhorn text-xs"></i>
+      </div>
+      <span id="avvisoText" class="leading-relaxed"></span>
     </div>
 
     <!-- Barra di Ricerca Globale -->
     <div class="relative">
-      <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
-      <input id="searchClient" oninput="handleSearchInput()" type="text" placeholder="Cerca un prodotto in tutto il negozio..." class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-9 py-2.5 text-sm shadow-sm focus:outline-none focus:border-emerald-500">
-      <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-3 text-slate-400 hover:text-slate-600">
-        <i class="fa-solid fa-circle-xmark"></i>
+      <i class="fa-solid fa-magnifying-glass absolute left-4 top-3.5 text-stone-400 text-sm"></i>
+      <input id="searchClient" oninput="handleSearchInput()" type="text" placeholder="Cerca salumi, formaggi, mozzarelle, pane..." class="w-full bg-white border border-stone-200/90 rounded-2xl pl-11 pr-10 py-3 text-sm shadow-sm focus:outline-none focus:border-[#222834] focus:ring-2 focus:ring-[#222834]/10 transition">
+      <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3.5 top-3 text-stone-400 hover:text-stone-600">
+        <i class="fa-solid fa-circle-xmark text-base"></i>
       </button>
     </div>
 
     <!-- VISTA 1: HOME CON CATEGORIE E CONFIGURATORE PANINI -->
-    <div id="homeCategoriesView" class="space-y-4">
+    <div id="homeCategoriesView" class="space-y-5">
       <!-- Card Crea il tuo Panino -->
-      <div id="paninoPromoCard" onclick="handlePaninoCardClick()" class="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl p-4 shadow-md cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3">
-        <div>
-          <span id="paninoBadge" class="bg-white/20 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full">Fatto al momento</span>
-          <h2 class="font-extrabold text-lg leading-tight mt-1">Crea il tuo Panino Farcito</h2>
-          <p id="paninoSubtitle" class="text-xs text-amber-50 mt-0.5">Scegli il pane, il salume dal banco e il formaggio</p>
+      <div id="paninoPromoCard" onclick="handlePaninoCardClick()" class="relative overflow-hidden bg-gradient-to-br from-[#222834] via-[#2c3444] to-[#1a1f29] text-white rounded-3xl p-5 shadow-lg cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3 border border-amber-400/20">
+        <div class="relative z-10">
+          <span id="paninoBadge" class="bg-amber-500 text-[#222834] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm">
+            Fatto al momento
+          </span>
+          <h2 class="font-serif-brand font-extrabold text-xl leading-tight mt-1.5 text-[#FAF8F4]">Crea il tuo Panino Farcito</h2>
+          <p id="paninoSubtitle" class="text-xs text-stone-300 mt-1">Scegli il pane fresco, l'affettato dal banco e il formaggio</p>
         </div>
-        <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-2xl shrink-0">
+        <div class="w-14 h-14 bg-amber-500/20 border border-amber-400/30 rounded-2xl flex items-center justify-center text-2xl text-amber-400 shrink-0 relative z-10">
           <i class="fa-solid fa-burger"></i>
         </div>
+        <!-- Decorazione sfondo -->
+        <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-amber-500/10 pointer-events-none"></div>
       </div>
 
+      <!-- Griglia Reparti -->
       <div>
-        <h2 class="font-extrabold text-sm text-slate-700 uppercase tracking-wider mb-2.5 px-1">Scegli un reparto</h2>
-        <div id="categoriesGrid" class="grid grid-cols-2 gap-3">
-          <p class="col-span-2 text-center text-xs text-slate-400 py-8">Caricamento reparti...</p>
+        <div class="flex items-center justify-between mb-3 px-1">
+          <h2 class="font-serif-brand font-extrabold text-lg text-[#222834]">I Nostri Reparti</h2>
+          <span class="text-[11px] font-semibold text-stone-400">Tocca per sfogliare</span>
+        </div>
+        <div id="categoriesGrid" class="grid grid-cols-2 gap-3.5">
+          <p class="col-span-2 text-center text-xs text-stone-400 py-8">Caricamento reparti...</p>
         </div>
       </div>
     </div>
 
     <!-- VISTA 2: PRODOTTI DI UNA CATEGORIA O RICERCA -->
-    <div id="categoryProductsView" class="hidden space-y-3">
-      <div class="flex items-center justify-between bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
-        <button onclick="backToCategories()" class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl">
-          <i class="fa-solid fa-arrow-left"></i> Tutti i Reparti
+    <div id="categoryProductsView" class="hidden space-y-3.5 animate-pop">
+      <div class="flex items-center justify-between bg-white p-3 rounded-2xl shadow-sm border border-stone-200/80">
+        <button onclick="backToCategories()" class="flex items-center gap-1.5 text-xs font-extrabold text-[#222834] bg-stone-100 hover:bg-stone-200 px-3.5 py-2 rounded-xl transition">
+          <i class="fa-solid fa-arrow-left"></i> Reparti
         </button>
-        <h2 id="activeCategoryTitle" class="font-extrabold text-sm text-slate-800 truncate px-2"></h2>
+        <h2 id="activeCategoryTitle" class="font-serif-brand font-extrabold text-base text-[#222834] truncate px-2"></h2>
       </div>
 
       <div id="clientProductsGrid" class="space-y-3"></div>
     </div>
 
     <!-- Box Lista Libera -->
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
-      <h3 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-pen-to-square text-emerald-600 mr-1.5"></i>Cerchi altro dagli scaffali?</h3>
-      <p class="text-xs text-slate-500">Scrivi qui eventuali altri prodotti da aggiungere al sacchetto (es. 1 pacco di pasta, 1 latte, ecc.).</p>
+    <div class="bg-white border border-stone-200/80 rounded-3xl p-4 shadow-sm space-y-2.5">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-lg bg-[#222834] text-amber-400 flex items-center justify-center text-xs">
+          <i class="fa-solid fa-pen-to-square"></i>
+        </div>
+        <h3 class="font-extrabold text-sm text-[#222834]">Cerchi altro dagli scaffali?</h3>
+      </div>
+      <p class="text-xs text-stone-500 leading-relaxed">Scrivi qui eventuali altri prodotti da aggiungere al sacchetto (es. 2 pacchi di pasta, 1 caffè, acqua...).</p>
       <div class="flex gap-2">
-        <input id="extraItemInput" type="text" placeholder="Es. 2 pacchi rigatoni Barilla..." class="flex-1 border rounded-xl px-3 py-2 text-sm">
-        <button onclick="addExtraItem()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 rounded-xl text-xs">
+        <input id="extraItemInput" type="text" placeholder="Es. 2 pacchi rigatoni Barilla..." class="flex-1 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm bg-stone-50/50 focus:bg-white focus:outline-none focus:border-[#222834]">
+        <button id="addExtraBtn" onclick="addExtraItem()" class="bg-[#222834] hover:bg-slate-800 text-white font-bold px-4 rounded-xl text-xs transition shrink-0">
           Aggiungi
         </button>
       </div>
     </div>
+
+    <!-- FOOTER INFO NEGOZIO, ORARI & MAPS -->
+    <footer class="bg-white/80 border border-stone-200/70 rounded-3xl p-4 text-center space-y-3">
+      <div>
+        <p class="font-serif-brand font-extrabold text-sm text-[#222834]">MARKET TROIANO</p>
+        <p class="text-xs text-stone-500 mt-0.5">Via Gargano 148, 71043 Manfredonia (FG)</p>
+        <p id="footerOrariText" class="text-[11px] font-semibold text-emerald-800 mt-1">Lun-Sab: 08:00 - 13:30 / 16:30 - 20:30</p>
+      </div>
+      <div class="flex justify-center gap-2.5 pt-1">
+        <a href="https://maps.google.com/?q=Market+Troiano+Via+Gargano+148+Manfredonia" target="_blank" class="bg-stone-100 hover:bg-stone-200 text-[#222834] text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-map-location-dot text-amber-600"></i> Apri su Maps
+        </a>
+        <a id="footerCallBtn" href="#" class="hidden bg-stone-100 hover:bg-stone-200 text-[#222834] text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-phone text-emerald-700"></i> Chiama
+        </a>
+      </div>
+    </footer>
   </main>
 
   <!-- BARRA CARRELLO FISSA IN BASSO -->
-  <div id="cartBar" class="hidden fixed bottom-0 inset-x-0 bg-white border-t shadow-2xl p-3 z-40">
+  <div id="cartBar" class="hidden fixed bottom-0 inset-x-0 bg-[#222834] text-white border-t border-white/10 shadow-2xl p-3.5 z-40">
     <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
-      <div>
-        <p class="text-xs text-slate-500">La tua lista spesa</p>
-        <p class="font-extrabold text-base text-emerald-700"><span id="cartCount">0</span> articoli nel sacchetto</p>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-[#222834] flex items-center justify-center font-extrabold text-base shadow">
+          <span id="cartCount">0</span>
+        </div>
+        <div>
+          <p class="text-[11px] text-stone-300">Il tuo sacchetto spesa</p>
+          <p class="font-bold text-sm text-white">Pronto per l'invio</p>
+        </div>
       </div>
-      <button onclick="openCheckoutModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-xl text-sm shadow flex items-center gap-2">
+      <button onclick="openCheckoutModal()" class="bg-amber-500 hover:bg-amber-400 text-[#222834] font-extrabold px-5 py-3 rounded-xl text-sm shadow-md flex items-center gap-2 transition">
         <span>Vedi & Invia</span>
         <i class="fa-solid fa-arrow-right"></i>
       </button>
@@ -102,110 +185,158 @@
   </div>
 
   <!-- MODALE COMPOSIZIONE PANINO -->
-  <div id="paninoModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4">
-      <div class="flex justify-between items-center border-b pb-3">
+  <div id="paninoModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-stone-100 pb-3">
         <div>
-          <h2 class="font-extrabold text-lg text-slate-800">Crea il tuo Panino</h2>
-          <p class="text-xs text-slate-500">Componilo come preferisci dal banco</p>
+          <h2 class="font-serif-brand font-extrabold text-xl text-[#222834]">Crea il tuo Panino</h2>
+          <p class="text-xs text-stone-500">Componilo come preferisci dal nostro banco</p>
         </div>
-        <button onclick="closePaninoModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+        <button onclick="closePaninoModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
+      <!-- Anteprima live del panino -->
+      <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-3 text-xs">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 block">Il tuo panino:</span>
+        <p id="paninoLivePreview" class="font-bold text-sm text-[#222834] mt-0.5">Scegli gli ingredienti qui sotto...</p>
+      </div>
+
       <div class="space-y-3.5">
         <div>
-          <label class="text-xs font-extrabold text-slate-700 uppercase">1. Tipo di Pane *</label>
-          <select id="paninoPaneSelect" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-slate-50 font-semibold"></select>
+          <label class="text-xs font-extrabold text-[#222834] uppercase tracking-wider">1. Tipo di Pane *</label>
+          <select id="paninoPaneSelect" onchange="updatePaninoPreview()" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-stone-50 font-semibold"></select>
         </div>
 
         <div>
-          <label class="text-xs font-extrabold text-slate-700 uppercase">2. Salume / Affettato</label>
-          <select id="paninoSalumeSelect" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-slate-50 font-semibold"></select>
+          <label class="text-xs font-extrabold text-[#222834] uppercase tracking-wider">2. Salume / Affettato</label>
+          <select id="paninoSalumeSelect" onchange="updatePaninoPreview()" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-stone-50 font-semibold"></select>
         </div>
 
         <div>
-          <label class="text-xs font-extrabold text-slate-700 uppercase">3. Formaggio</label>
-          <select id="paninoFormaggioSelect" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-slate-50 font-semibold"></select>
+          <label class="text-xs font-extrabold text-[#222834] uppercase tracking-wider">3. Formaggio</label>
+          <select id="paninoFormaggioSelect" onchange="updatePaninoPreview()" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-stone-50 font-semibold"></select>
         </div>
 
         <div>
-          <label class="text-xs font-extrabold text-slate-700 uppercase">4. Extra o Note (Opzionale)</label>
-          <input id="paninoExtraNote" type="text" placeholder="Es. Con sott'oli, lattuga, ben caldo..." class="w-full border rounded-xl p-2.5 text-sm mt-1">
+          <label class="text-xs font-extrabold text-[#222834] uppercase tracking-wider">4. Extra o Note (Opzionale)</label>
+          <input id="paninoExtraNote" oninput="updatePaninoPreview()" type="text" placeholder="Es. Con sott'oli, lattuga, ben caldo..." class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
         </div>
 
-        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl">
-          <span class="text-xs font-extrabold text-slate-700">Quanti panini così?</span>
+        <div class="flex items-center justify-between bg-stone-100 p-3 rounded-xl">
+          <span class="text-xs font-extrabold text-[#222834]">Quanti panini così?</span>
           <div class="flex items-center gap-3">
-            <button type="button" onclick="changePaninoModalQty(-1)" class="w-8 h-8 rounded-lg bg-white border font-extrabold text-base">-</button>
+            <button type="button" onclick="changePaninoModalQty(-1)" class="w-8 h-8 rounded-lg bg-white border border-stone-200 font-extrabold text-base">-</button>
             <span id="paninoModalQty" class="font-extrabold text-base w-5 text-center">1</span>
-            <button type="button" onclick="changePaninoModalQty(1)" class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-extrabold text-base">+</button>
+            <button type="button" onclick="changePaninoModalQty(1)" class="w-8 h-8 rounded-lg bg-[#222834] text-white font-extrabold text-base">+</button>
           </div>
         </div>
       </div>
 
-      <button onclick="addComposedPaninoToCart()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-lg">
+      <button onclick="addComposedPaninoToCart()" class="w-full bg-amber-500 hover:bg-amber-600 text-[#222834] font-extrabold py-3.5 rounded-2xl text-sm shadow-lg transition">
         + Aggiungi Panino al Sacchetto
       </button>
     </div>
   </div>
 
   <!-- MODALE RIEPILOGO & INVIO WHATSAPP -->
-  <div id="checkoutModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4">
-      <div class="flex justify-between items-center border-b pb-3">
-        <h2 class="font-extrabold text-lg">Riepilogo Ordine</h2>
-        <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+  <div id="checkoutModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-stone-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <h2 class="font-serif-brand font-extrabold text-xl text-[#222834]">Il Tuo Sacchetto</h2>
+          <button onclick="clearFullCart()" class="text-[11px] text-red-600 font-bold bg-red-50 px-2.5 py-1 rounded-lg">
+            Svuota
+          </button>
+        </div>
+        <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <div id="cartItemsList" class="divide-y max-h-60 overflow-y-auto"></div>
+      <div id="cartItemsList" class="divide-y divide-stone-100 max-h-60 overflow-y-auto"></div>
 
-      <div class="bg-slate-50 p-3 rounded-xl text-xs text-slate-600">
-        <i class="fa-solid fa-scale-balanced text-emerald-600 mr-1"></i>
+      <div class="bg-[#FAF8F4] border border-stone-200/80 p-3 rounded-xl text-xs text-stone-600">
+        <i class="fa-solid fa-scale-balanced text-amber-600 mr-1"></i>
         <b>Nota:</b> I prodotti del banco e i freschi vengono pesati al momento. Il totale esatto ti verrà confermato su WhatsApp e pagherai direttamente al ritiro in negozio.
       </div>
 
       <div class="space-y-3">
         <div>
-          <label class="text-xs font-bold text-slate-600">Il tuo Nome *</label>
-          <input id="clientName" type="text" placeholder="Es. Maria Rossi" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+          <label class="text-xs font-bold text-stone-600">Il tuo Nome *</label>
+          <input id="clientName" type="text" placeholder="Es. Maria Rossi" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
         </div>
 
         <div>
-          <label class="text-xs font-bold text-slate-600">Quando passi a ritirare? *</label>
-          <select id="pickupType" onchange="toggleCustomPickupFields()" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white font-semibold">
+          <label class="text-xs font-bold text-stone-600">Quando passi a ritirare? *</label>
+          <select id="pickupType" onchange="toggleCustomPickupFields()" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-white font-semibold">
             <option value="pronto">Appena pronto</option>
             <option value="programmato">Scegli data e ora</option>
           </select>
         </div>
 
-        <div id="customPickupBox" class="hidden grid grid-cols-2 gap-2 bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
+        <div id="customPickupBox" class="hidden grid grid-cols-2 gap-2 bg-amber-50/70 p-3 rounded-xl border border-amber-200/70">
           <div>
-            <label class="text-[11px] font-bold text-emerald-900">Giorno *</label>
-            <input id="pickupDate" type="date" class="w-full border rounded-lg p-2 text-xs mt-1 bg-white">
+            <label class="text-[11px] font-bold text-amber-900">Giorno *</label>
+            <input id="pickupDate" type="date" class="w-full border border-stone-200 rounded-lg p-2 text-xs mt-1 bg-white">
           </div>
           <div>
-            <label class="text-[11px] font-bold text-emerald-900">Orario indicativo *</label>
-            <input id="pickupHour" type="time" class="w-full border rounded-lg p-2 text-xs mt-1 bg-white">
+            <label class="text-[11px] font-bold text-amber-900">Orario indicativo *</label>
+            <input id="pickupHour" type="time" class="w-full border border-stone-200 rounded-lg p-2 text-xs mt-1 bg-white">
           </div>
         </div>
 
         <div>
-          <label class="text-xs font-bold text-slate-600">Note per il banco (opzionale)</label>
-          <input id="orderNotes" type="text" placeholder="Es. Prosciutto tagliato sottile, pane ben cotto..." class="w-full border rounded-xl p-2.5 text-sm mt-1">
+          <label class="text-xs font-bold text-stone-600">Note per il banco (opzionale)</label>
+          <input id="orderNotes" type="text" placeholder="Es. Prosciutto tagliato sottile, pane ben cotto..." class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
         </div>
       </div>
 
-      <button onclick="sendWhatsAppOrder()" class="w-full bg-green-600 hover:bg-green-700 text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-lg flex items-center justify-center gap-2">
+      <button onclick="sendWhatsAppOrder()" class="w-full bg-[#1fa855] hover:bg-[#198f47] text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-lg flex items-center justify-center gap-2 transition">
         <i class="fa-brands fa-whatsapp text-xl"></i> Invia Ordine su WhatsApp
       </button>
     </div>
   </div>
 
   <script>
+    // Genera Manifest PWA & Icona App al volo per "Aggiungi a schermata Home"
+    (function setupPWA() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 192; canvas.height = 192;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#222834';
+        ctx.fillRect(0, 0, 192, 192);
+        ctx.fillStyle = '#FAF8F4';
+        ctx.font = 'bold 74px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('MT', 96, 102);
+        const iconDataUrl = canvas.toDataURL('image/png');
+
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconDataUrl;
+        document.head.appendChild(appleIcon);
+
+        const manifest = {
+          name: "Market Troiano - Ordina & Ritira",
+          short_name: "Market Troiano",
+          start_url: "./index.html",
+          display: "standalone",
+          background_color: "#FAF8F4",
+          theme_color: "#222834",
+          icons: [{ src: iconDataUrl, sizes: "192x192", type: "image/png" }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {}
+    })();
+
     const k1 = "AIzaSyD7tbq-YYuHpXv";
     const k2 = "yvCggE-ZJpoyTXNjTxxk";
 
@@ -226,6 +357,12 @@
       const today = new Date().toISOString().split('T')[0];
       document.getElementById('pickupDate').value = today;
       document.getElementById('pickupDate').min = today;
+
+      // Recupera nome cliente memorizzato
+      const savedClientName = localStorage.getItem('mt_client_name');
+      if (savedClientName) {
+        document.getElementById('clientName').value = savedClientName;
+      }
     });
 
     db.ref('negozio_spesa').on('value', snap => {
@@ -234,11 +371,29 @@
       if (!storeData.prodotti) storeData.prodotti = {};
       if (!storeData.impostazioni) storeData.impostazioni = {};
 
-      if (storeData.impostazioni.avviso) {
-        document.getElementById('avvisoText').textContent = storeData.impostazioni.avviso;
+      const imp = storeData.impostazioni;
+
+      // Tema Natale vs Standard
+      const isNatale = imp.tema === 'natale';
+      document.getElementById('seasonBadge').classList.toggle('hidden', !isNatale);
+
+      // Banner avviso
+      if (imp.avviso) {
+        document.getElementById('avvisoText').textContent = imp.avviso;
         document.getElementById('avvisoBanner').classList.remove('hidden');
       } else {
         document.getElementById('avvisoBanner').classList.add('hidden');
+      }
+
+      // Orari & Telefono Footer
+      if (imp.orari) {
+        document.getElementById('footerOrariText').textContent = imp.orari;
+      }
+      if (imp.whatsapp) {
+        const cleanPhone = imp.whatsapp.replace(/\D/g, '');
+        const callBtn = document.getElementById('footerCallBtn');
+        callBtn.href = `tel:+${cleanPhone}`;
+        callBtn.classList.remove('hidden');
       }
 
       updatePaninoCardState();
@@ -250,17 +405,20 @@
 
     function updatePaninoCardState() {
       const isAvailable = storeData.impostazioni.paniniAttivo !== false;
+      const isNatale = storeData.impostazioni.tema === 'natale';
       const card = document.getElementById('paninoPromoCard');
       const badge = document.getElementById('paninoBadge');
       const sub = document.getElementById('paninoSubtitle');
 
       if (isAvailable) {
-        card.className = "bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl p-4 shadow-md cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3";
+        card.className = isNatale
+          ? "relative overflow-hidden bg-gradient-to-br from-[#7f1d1d] via-[#991b1b] to-[#222834] text-white rounded-3xl p-5 shadow-lg cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3 border border-amber-400/40"
+          : "relative overflow-hidden bg-gradient-to-br from-[#222834] via-[#2c3444] to-[#1a1f29] text-white rounded-3xl p-5 shadow-lg cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3 border border-amber-400/20";
         badge.textContent = "Fatto al momento";
-        badge.className = "bg-white/20 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full";
-        sub.textContent = "Scegli il pane, il salume dal banco e il formaggio";
+        badge.className = "bg-amber-500 text-[#222834] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm";
+        sub.textContent = "Scegli il pane fresco, l'affettato dal banco e il formaggio";
       } else {
-        card.className = "bg-slate-200 text-slate-500 rounded-2xl p-4 border border-slate-300 cursor-not-allowed opacity-80 flex items-center justify-between gap-3";
+        card.className = "bg-stone-200/80 text-stone-500 rounded-3xl p-5 border border-stone-300 cursor-not-allowed opacity-80 flex items-center justify-between gap-3";
         badge.textContent = "Terminati per oggi";
         badge.className = "bg-red-100 text-red-700 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full";
         sub.textContent = "Il pane per i panini farciti è terminato per oggi";
@@ -283,7 +441,7 @@
         .sort((a, b) => (a[1].ordine || 999) - (b[1].ordine || 999));
 
       if (activeCats.length === 0) {
-        grid.innerHTML = '<p class="col-span-2 text-center text-xs text-slate-400 py-8">Nessun reparto attivo al momento.</p>';
+        grid.innerHTML = '<p class="col-span-2 text-center text-xs text-stone-400 py-8">Nessun reparto attivo al momento.</p>';
         return;
       }
 
@@ -295,13 +453,16 @@
         const icon = c.icona || getCategoryFallbackIcon(c.nome);
 
         grid.innerHTML += `
-          <div onclick="openCategory('${id}')" class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm hover:border-emerald-400 active:scale-[0.98] transition cursor-pointer flex flex-col justify-between min-h-[105px]">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg mb-2">
-              <i class="fa-solid ${icon}"></i>
+          <div onclick="openCategory('${id}')" class="group bg-white border border-stone-200/80 rounded-3xl p-4 shadow-sm hover:border-[#222834] hover:shadow-md active:scale-[0.98] transition cursor-pointer flex flex-col justify-between min-h-[112px]">
+            <div class="flex justify-between items-start">
+              <div class="w-11 h-11 rounded-2xl bg-[#FAF8F4] border border-stone-200/70 text-[#222834] group-hover:bg-[#222834] group-hover:text-amber-400 transition flex items-center justify-center text-lg">
+                <i class="fa-solid ${icon}"></i>
+              </div>
+              <i class="fa-solid fa-chevron-right text-[10px] text-stone-300 group-hover:text-[#222834] transition mt-1"></i>
             </div>
-            <div>
-              <h3 class="font-extrabold text-sm text-slate-800 leading-tight">${c.nome}</h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">${count} ${count === 1 ? 'articolo' : 'articoli'}</p>
+            <div class="mt-3">
+              <h3 class="font-extrabold text-sm text-[#222834] leading-snug">${c.nome}</h3>
+              <p class="text-[11px] text-stone-400 mt-0.5">${count} ${count === 1 ? 'articolo' : 'articoli'}</p>
             </div>
           </div>
         `;
@@ -377,7 +538,7 @@
         .sort((a, b) => a[1].nome.localeCompare(b[1].nome, 'it', { sensitivity: 'base' }));
 
       if (items.length === 0) {
-        grid.innerHTML = '<p class="text-center text-xs text-slate-400 py-8">Nessun prodotto trovato in questa sezione.</p>';
+        grid.innerHTML = '<p class="text-center text-xs text-stone-400 py-8">Nessun prodotto trovato in questa sezione.</p>';
         return;
       }
 
@@ -385,17 +546,17 @@
       items.forEach(([id, p]) => {
         const catName = storeData.categorie[p.catId]?.nome || "";
         const imgHtml = p.foto
-          ? `<img src="${p.foto}" class="w-20 h-20 rounded-xl object-cover shrink-0 border">`
-          : `<div class="w-20 h-20 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 font-extrabold text-lg">${p.nome.substring(0,2).toUpperCase()}</div>`;
+          ? `<img src="${p.foto}" class="w-20 h-20 rounded-2xl object-cover shrink-0 border border-stone-200/80">`
+          : `<div class="w-20 h-20 rounded-2xl bg-[#FAF8F4] border border-stone-200/70 text-[#222834] flex items-center justify-center shrink-0 font-serif-brand font-extrabold text-lg">${p.nome.substring(0,2).toUpperCase()}</div>`;
 
         let selectorHtml = "";
         if (!p.disponibile) {
-          selectorHtml = `<span class="inline-block bg-red-100 text-red-700 text-xs font-bold px-3 py-1 rounded-lg mt-1.5">Terminato per oggi</span>`;
+          selectorHtml = `<span class="inline-block bg-red-100 text-red-700 text-xs font-bold px-3 py-1 rounded-lg mt-2">Terminato per oggi</span>`;
         } else if (p.tipo === 'peso') {
           selectorHtml = `
-            <div class="space-y-1.5 mt-2">
+            <div class="space-y-1.5 mt-2.5">
               <div class="flex items-center gap-1.5">
-                <select id="qty_${id}" onchange="toggleCustomWeight('${id}')" class="border rounded-lg px-2 py-1.5 text-xs bg-slate-50 font-semibold flex-1 min-w-0">
+                <select id="qty_${id}" onchange="toggleCustomWeight('${id}')" class="border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs bg-[#FAF8F4] font-bold text-[#222834] flex-1 min-w-0">
                   <option value="50g">50g</option>
                   <option value="100g" selected>100g</option>
                   <option value="150g">150g</option>
@@ -405,49 +566,64 @@
                   <option value="1 Kg">1 Kg</option>
                   <option value="CUSTOM">Altra quantità...</option>
                 </select>
-                <button onclick="addProductToCart('${id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">
+                <button id="btn_add_${id}" onclick="addProductToCart('${id}')" class="bg-[#222834] hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl shrink-0 transition">
                   + Aggiungi
                 </button>
               </div>
-              <input id="custom_qty_${id}" type="text" placeholder="Scrivi peso (es. 250g, 3 Kg...)" class="hidden w-full border border-emerald-400 rounded-lg px-2.5 py-1.5 text-xs bg-emerald-50/40">
+              <input id="custom_qty_${id}" type="text" placeholder="Scrivi peso (es. 250g, 3 Kg...)" class="hidden w-full border border-amber-400 rounded-xl px-2.5 py-1.5 text-xs bg-amber-50/40">
             </div>`;
         } else if (p.tipo === 'libero') {
           selectorHtml = `
-            <div class="flex items-center gap-1.5 mt-2">
-              <input id="qty_${id}" type="text" placeholder="Scrivi richiesta..." class="border rounded-lg px-2 py-1.5 text-xs flex-1 min-w-0">
-              <button onclick="addProductToCart('${id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">
+            <div class="flex items-center gap-1.5 mt-2.5">
+              <input id="qty_${id}" type="text" placeholder="Scrivi richiesta..." class="border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs flex-1 min-w-0 bg-[#FAF8F4]">
+              <button id="btn_add_${id}" onclick="addProductToCart('${id}')" class="bg-[#222834] hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl shrink-0 transition">
                 + Aggiungi
               </button>
             </div>`;
         } else {
           selectorHtml = `
-            <div class="flex items-center gap-2 mt-2">
-              <div class="flex items-center border rounded-lg bg-slate-50">
-                <button type="button" onclick="stepPieceInput('${id}', -1)" class="px-2.5 py-1 text-xs font-extrabold text-slate-600">-</button>
-                <input id="qty_${id}" type="number" value="1" min="1" readonly class="w-8 text-center text-xs font-extrabold bg-transparent">
-                <button type="button" onclick="stepPieceInput('${id}', 1)" class="px-2.5 py-1 text-xs font-extrabold text-emerald-700">+</button>
+            <div class="flex items-center gap-2 mt-2.5">
+              <div class="flex items-center border border-stone-200 rounded-xl bg-[#FAF8F4]">
+                <button type="button" onclick="stepPieceInput('${id}', -1)" class="px-2.5 py-1 text-xs font-extrabold text-stone-600">-</button>
+                <input id="qty_${id}" type="number" value="1" min="1" readonly class="w-8 text-center text-xs font-extrabold bg-transparent text-[#222834]">
+                <button type="button" onclick="stepPieceInput('${id}', 1)" class="px-2.5 py-1 text-xs font-extrabold text-[#222834]">+</button>
               </div>
-              <button onclick="addProductToCart('${id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+              <button id="btn_add_${id}" onclick="addProductToCart('${id}')" class="bg-[#222834] hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition">
                 + Aggiungi
               </button>
             </div>`;
         }
 
         grid.innerHTML += `
-          <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex gap-3.5 items-center ${!p.disponibile ? 'opacity-60' : ''}">
+          <div class="bg-white p-3.5 rounded-3xl shadow-sm border border-stone-200/80 flex gap-3.5 items-center ${!p.disponibile ? 'opacity-60' : ''}">
             ${imgHtml}
             <div class="flex-1 min-w-0">
               <div class="flex justify-between items-start gap-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">${catName}</span>
-                ${p.prezzo ? `<span class="font-extrabold text-sm text-slate-900">€ ${p.prezzo}</span>` : `<span class="text-[11px] text-slate-400">A peso / in negozio</span>`}
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">${catName}</span>
+                ${p.prezzo ? `<span class="font-extrabold text-sm text-[#222834] bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-lg">€ ${p.prezzo}</span>` : `<span class="text-[11px] text-stone-400">A peso</span>`}
               </div>
-              <h3 class="font-bold text-sm text-slate-800 leading-snug">${p.nome}</h3>
-              ${p.note ? `<p class="text-xs text-slate-500 mt-0.5 line-clamp-2">${p.note}</p>` : ''}
+              <h3 class="font-bold text-sm text-[#222834] leading-snug mt-0.5">${p.nome}</h3>
+              ${p.note ? `<p class="text-xs text-stone-500 mt-0.5 line-clamp-2">${p.note}</p>` : ''}
               ${selectorHtml}
             </div>
           </div>
         `;
       });
+    }
+
+    function flashButtonAdded(btnId) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      if (navigator.vibrate) navigator.vibrate(25);
+      const origText = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> Aggiunto';
+      btn.classList.remove('bg-[#222834]');
+      btn.classList.add('bg-emerald-700');
+      setTimeout(() => {
+        btn.innerHTML = origText;
+        btn.classList.remove('bg-emerald-700');
+        btn.classList.add('bg-[#222834]');
+      }, 900);
     }
 
     function toggleCustomWeight(id) {
@@ -468,7 +644,7 @@
       inp.value = val;
     }
 
-    // --- CONFIGURATORE PANINI (SOLO PRODOTTI CON perPanino = true) ---
+    // --- CONFIGURATORE PANINI ---
     function openPaninoModal() {
       paninoQtyTemp = 1;
       document.getElementById('paninoModalQty').textContent = "1";
@@ -497,7 +673,25 @@
       formaggioSel.innerHTML = `<option value="NO">-- Nessun formaggio --</option>` +
         formaggi.map(f => `<option value="${f.nome}">${f.nome}</option>`).join('');
 
+      updatePaninoPreview();
       document.getElementById('paninoModal').classList.remove('hidden');
+    }
+
+    function updatePaninoPreview() {
+      const pane = document.getElementById('paninoPaneSelect').value;
+      const salume = document.getElementById('paninoSalumeSelect').value;
+      const formaggio = document.getElementById('paninoFormaggioSelect').value;
+      const extra = document.getElementById('paninoExtraNote').value.trim();
+
+      let parts = [];
+      if (salume && salume !== "NO") parts.push(salume);
+      if (formaggio && formaggio !== "NO") parts.push(formaggio);
+      if (extra) parts.push(extra);
+
+      const previewEl = document.getElementById('paninoLivePreview');
+      previewEl.textContent = parts.length > 0
+        ? `${pane} con ${parts.join(' + ')}`
+        : `${pane} (seleziona almeno un ingrediente)`;
     }
 
     function closePaninoModal() {
@@ -537,6 +731,7 @@
         prezzo: ""
       });
 
+      if (navigator.vibrate) navigator.vibrate(30);
       updateCartUI();
       closePaninoModal();
     }
@@ -587,6 +782,7 @@
         qtyEl.value = 1;
       }
 
+      flashButtonAdded('btn_add_' + id);
       updateCartUI();
     }
 
@@ -596,6 +792,7 @@
       if (!val) return;
       cart.push({ nome: val, isCountable: false, qty: "Richiesta extra", cat: "Scaffali / Extra", prezzo: "" });
       inp.value = "";
+      flashButtonAdded('addExtraBtn');
       updateCartUI();
     }
 
@@ -616,6 +813,13 @@
       cart.splice(index, 1);
       updateCartUI();
       renderCartModal();
+    }
+
+    function clearFullCart() {
+      if (!confirm("Vuoi svuotare tutto il sacchetto?")) return;
+      cart = [];
+      updateCartUI();
+      closeCheckoutModal();
     }
 
     function updateCartUI() {
@@ -648,17 +852,17 @@
       cart.forEach((item, idx) => {
         const controls = item.isCountable
           ? `<div class="flex items-center gap-1.5 shrink-0">
-               <button onclick="updateCartItemCount(${idx}, -1)" class="w-7 h-7 rounded-lg bg-slate-100 font-extrabold text-xs">-</button>
+               <button onclick="updateCartItemCount(${idx}, -1)" class="w-7 h-7 rounded-lg bg-stone-100 font-extrabold text-xs">-</button>
                <span class="text-xs font-extrabold w-6 text-center">${item.count}</span>
-               <button onclick="updateCartItemCount(${idx}, 1)" class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold text-xs">+</button>
+               <button onclick="updateCartItemCount(${idx}, 1)" class="w-7 h-7 rounded-lg bg-[#222834] text-white font-extrabold text-xs">+</button>
              </div>`
           : `<button onclick="removeFromCart(${idx})" class="text-red-500 p-2 text-xs shrink-0"><i class="fa-solid fa-trash"></i></button>`;
 
         list.innerHTML += `
           <div class="py-2.5 flex justify-between items-center gap-2">
             <div class="min-w-0">
-              <p class="font-bold text-sm text-slate-800 leading-snug">${item.nome}</p>
-              <p class="text-xs text-slate-500">${item.cat} • <b>${item.qty}</b> ${item.prezzo ? `(€ ${item.prezzo})` : ''}</p>
+              <p class="font-bold text-sm text-[#222834] leading-snug">${item.nome}</p>
+              <p class="text-xs text-stone-500">${item.cat} • <b>${item.qty}</b> ${item.prezzo ? `(€ ${item.prezzo})` : ''}</p>
             </div>
             ${controls}
           </div>
@@ -680,6 +884,9 @@
         alert("Numero WhatsApp del negozio non ancora configurato nell'Admin.");
         return;
       }
+
+      // Salva il nome sul dispositivo del cliente per la prossima volta
+      localStorage.setItem('mt_client_name', nome);
 
       let orarioText = "Appena pronto";
       if (pickupType === 'programmato') {
