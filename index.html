@@ -43,11 +43,11 @@
     <!-- VISTA 1: HOME CON CATEGORIE E CONFIGURATORE PANINI -->
     <div id="homeCategoriesView" class="space-y-4">
       <!-- Card Crea il tuo Panino -->
-      <div id="paninoPromoCard" onclick="openPaninoModal()" class="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl p-4 shadow-md cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3">
+      <div id="paninoPromoCard" onclick="handlePaninoCardClick()" class="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl p-4 shadow-md cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3">
         <div>
-          <span class="bg-white/20 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full">Fatto al momento</span>
+          <span id="paninoBadge" class="bg-white/20 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full">Fatto al momento</span>
           <h2 class="font-extrabold text-lg leading-tight mt-1">Crea il tuo Panino Farcito</h2>
-          <p class="text-xs text-amber-50 mt-0.5">Scegli il pane, il salume dal banco e il formaggio</p>
+          <p id="paninoSubtitle" class="text-xs text-amber-50 mt-0.5">Scegli il pane, il salume dal banco e il formaggio</p>
         </div>
         <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-2xl shrink-0">
           <i class="fa-solid fa-burger"></i>
@@ -218,11 +218,10 @@
     const db = firebase.database();
 
     let storeData = { categorie: {}, prodotti: {}, impostazioni: {} };
-    let activeCatId = null; // null = schermata categorie home
+    let activeCatId = null;
     let cart = [];
     let paninoQtyTemp = 1;
 
-    // Imposta data odierna di default nel selettore ritiro
     window.addEventListener('DOMContentLoaded', () => {
       const today = new Date().toISOString().split('T')[0];
       document.getElementById('pickupDate').value = today;
@@ -242,13 +241,39 @@
         document.getElementById('avvisoBanner').classList.add('hidden');
       }
 
-      document.getElementById('paninoPromoCard').classList.toggle('hidden', storeData.impostazioni.paniniAttivo === false);
-
+      updatePaninoCardState();
       renderCategoriesHome();
       if (activeCatId || document.getElementById('searchClient').value.trim()) {
         renderFilteredProducts();
       }
     });
+
+    function updatePaninoCardState() {
+      const isAvailable = storeData.impostazioni.paniniAttivo !== false;
+      const card = document.getElementById('paninoPromoCard');
+      const badge = document.getElementById('paninoBadge');
+      const sub = document.getElementById('paninoSubtitle');
+
+      if (isAvailable) {
+        card.className = "bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl p-4 shadow-md cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3";
+        badge.textContent = "Fatto al momento";
+        badge.className = "bg-white/20 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full";
+        sub.textContent = "Scegli il pane, il salume dal banco e il formaggio";
+      } else {
+        card.className = "bg-slate-200 text-slate-500 rounded-2xl p-4 border border-slate-300 cursor-not-allowed opacity-80 flex items-center justify-between gap-3";
+        badge.textContent = "Terminati per oggi";
+        badge.className = "bg-red-100 text-red-700 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full";
+        sub.textContent = "Il pane per i panini farciti è terminato per oggi";
+      }
+    }
+
+    function handlePaninoCardClick() {
+      if (storeData.impostazioni.paniniAttivo === false) {
+        alert("I panini farciti sono terminati per oggi.");
+        return;
+      }
+      openPaninoModal();
+    }
 
     // --- NAVIGAZIONE CATEGORIE HOME ---
     function renderCategoriesHome() {
@@ -267,7 +292,7 @@
 
       activeCats.forEach(([id, c]) => {
         const count = allProds.filter(p => p.catId === id).length;
-        const icon = getCategoryIcon(c.nome);
+        const icon = c.icona || getCategoryFallbackIcon(c.nome);
 
         grid.innerHTML += `
           <div onclick="openCategory('${id}')" class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm hover:border-emerald-400 active:scale-[0.98] transition cursor-pointer flex flex-col justify-between min-h-[105px]">
@@ -283,7 +308,7 @@
       });
     }
 
-    function getCategoryIcon(name) {
+    function getCategoryFallbackIcon(name) {
       const n = name.toLowerCase();
       if (n.includes('salum')) return 'fa-bacon';
       if (n.includes('formagg')) return 'fa-cheese';
@@ -395,7 +420,6 @@
               </button>
             </div>`;
         } else {
-          // A PEZZI con step - 1 +
           selectorHtml = `
             <div class="flex items-center gap-2 mt-2">
               <div class="flex items-center border rounded-lg bg-slate-50">
@@ -450,7 +474,6 @@
       document.getElementById('paninoModalQty').textContent = "1";
       document.getElementById('paninoExtraNote').value = "";
 
-      // Tipi di pane
       const paneSel = document.getElementById('paninoPaneSelect');
       const tipiPane = (storeData.impostazioni.paniniTipiPane || "Ciabatta, Panino Morbido")
         .split(',')
@@ -458,7 +481,6 @@
         .filter(Boolean);
       paneSel.innerHTML = tipiPane.map(t => `<option value="${t}">${t}</option>`).join('');
 
-      // Salumi disponibili
       const salumeSel = document.getElementById('paninoSalumeSelect');
       const catSalumiId = storeData.impostazioni.paniniCatSalumi;
       const salumi = Object.values(storeData.prodotti)
@@ -467,7 +489,6 @@
       salumeSel.innerHTML = `<option value="NO">-- Nessun salume --</option>` +
         salumi.map(s => `<option value="${s.nome}">${s.nome}</option>`).join('');
 
-      // Formaggi disponibili
       const formaggioSel = document.getElementById('paninoFormaggioSelect');
       const catFormaggiId = storeData.impostazioni.paniniCatFormaggi;
       const formaggi = Object.values(storeData.prodotti)
@@ -547,7 +568,6 @@
         cart.push({ nome: p.nome, isCountable: false, qty: txt, cat: catName, prezzo: p.prezzo || "" });
         qtyEl.value = "";
       } else {
-        // A pezzi (modificabile anche dopo nel carrello)
         const num = parseInt(qtyEl.value || "1", 10);
         const existingIdx = cart.findIndex(item => item.prodId === id && item.isCountable);
         if (existingIdx > -1) {
