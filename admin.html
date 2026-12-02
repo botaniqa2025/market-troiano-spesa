@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  <!-- Libreria Excel (.xlsx) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 pb-20">
 
@@ -65,12 +67,29 @@
         <i class="fa-solid fa-layer-group mr-1"></i> Categorie
       </button>
       <button onclick="switchTab('impostazioni')" id="tab-impostazioni" class="py-3 border-b-2 border-transparent text-slate-500">
-        <i class="fa-solid fa-sliders mr-1"></i> Negozio & Panini
+        <i class="fa-solid fa-sliders mr-1"></i> Negozio & Excel
       </button>
     </div>
 
     <!-- SEZIONE 1: PRODOTTI -->
     <section id="sec-prodotti" class="p-4 space-y-4">
+      <!-- Interruttore Rapido Panini Farciti -->
+      <div id="quickPaniniBar" class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-burger"></i>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-slate-800 leading-tight">Panini Farciti al momento</p>
+            <p id="quickPaniniSub" class="text-[11px] text-slate-500">Stato attuale sul sito clienti</p>
+          </div>
+        </div>
+        <button id="quickPaniniToggleBtn" onclick="togglePaniniQuick()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition shrink-0">
+          Attivi
+        </button>
+      </div>
+
+      <!-- Form Aggiungi / Modifica Prodotto -->
       <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
         <div class="flex justify-between items-center">
           <h2 id="formProdTitle" class="font-bold text-base text-slate-800">Nuovo Prodotto</h2>
@@ -146,7 +165,7 @@
       </div>
     </section>
 
-    <!-- SEZIONE 2: CATEGORIE & ORDINAMENTO -->
+    <!-- SEZIONE 2: CATEGORIE & ICONE -->
     <section id="sec-categorie" class="hidden p-4 space-y-4">
       <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
         <h2 class="font-bold text-base">Aggiungi Categoria</h2>
@@ -156,7 +175,11 @@
             Aggiungi
           </button>
         </div>
-        <p class="text-xs text-slate-500">Usa le frecce <b>↑ ↓</b> per decidere l'ordine di importanza con cui le categorie appaiono ai clienti nella Home.</p>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Scegli l'icona del reparto:</label>
+          <div id="newCatIconPicker" class="grid grid-cols-6 sm:grid-cols-8 gap-2 mt-1.5"></div>
+        </div>
+        <p class="text-xs text-slate-500">Usa le frecce <b>↑ ↓</b> per ordinare i reparti e clicca sull'icona di una categoria per cambiarla in qualsiasi momento.</p>
       </div>
 
       <div class="bg-white p-4 rounded-2xl shadow-sm">
@@ -164,17 +187,39 @@
       </div>
     </section>
 
-    <!-- SEZIONE 3: IMPOSTAZIONI NEGOZIO & CONFIGURATORE PANINI -->
+    <!-- SEZIONE 3: IMPOSTAZIONI NEGOZIO & EXCEL -->
     <section id="sec-impostazioni" class="hidden p-4 space-y-4">
+      <!-- Import / Export Excel -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3 border-l-4 border-emerald-600">
+        <div class="flex justify-between items-center">
+          <h2 class="font-bold text-base"><i class="fa-solid fa-file-excel text-emerald-600 mr-1.5"></i>Gestione Massiva Excel (.xlsx)</h2>
+          <button onclick="downloadExcelTemplate()" class="text-xs text-emerald-700 font-bold underline">
+            Scarica Modello Vuoto
+          </button>
+        </div>
+        <p class="text-xs text-slate-500">
+          Esporta tutti i prodotti su Excel per modificarli velocemente al PC, oppure importa un file <b>.xlsx</b> con decine di prodotti in un clic. (Le foto già caricate non vengono perse).
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="exportExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2">
+            <i class="fa-solid fa-file-export"></i> Esporta Prodotti in Excel
+          </button>
+          <label class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-file-import"></i> Importa da Excel (.xlsx)
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importExcel(event)">
+          </label>
+        </div>
+      </div>
+
       <!-- Configuratore Panini -->
       <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3 border-l-4 border-amber-500">
         <div class="flex justify-between items-center">
           <h2 class="font-bold text-base"><i class="fa-solid fa-burger text-amber-500 mr-1.5"></i>Crea il tuo Panino (Combo)</h2>
           <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
-            <input id="setPaniniAttivo" type="checkbox" class="w-4 h-4 accent-emerald-600"> Attivo in Home
+            <input id="setPaniniAttivo" type="checkbox" class="w-4 h-4 accent-emerald-600"> Disponibile oggi
           </label>
         </div>
-        <p class="text-xs text-slate-500">Scegli da quali categorie il cliente pesca i salumi e i formaggi per comporre il panino.</p>
+        <p class="text-xs text-slate-500">Se deselezioni "Disponibile oggi" (o usi il tasto rapido nella scheda Prodotti), i clienti vedranno <b>"Terminati per oggi"</b>.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="text-xs font-semibold text-slate-500">Categoria Salumi per Panini</label>
@@ -215,11 +260,12 @@
         </button>
       </div>
 
+      <!-- Backup JSON -->
       <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
-        <h2 class="font-bold text-base">Backup & Ripristino Dati</h2>
+        <h2 class="font-bold text-base">Backup Completo (incluse Foto)</h2>
         <div class="flex gap-2">
-          <button onclick="exportJSON()" class="flex-1 bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-xs">
-            <i class="fa-solid fa-download mr-1"></i> Scarica Backup JSON
+          <button onclick="exportJSON()" class="flex-1 bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-xs">
+            <i class="fa-solid fa-download mr-1"></i> Scarica JSON
           </button>
           <label class="flex-1 bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-xs text-center cursor-pointer">
             <i class="fa-solid fa-upload mr-1"></i> Ripristina JSON
@@ -231,12 +277,45 @@
     </section>
   </div>
 
+  <!-- MODALE CAMBIO ICONA CATEGORIA -->
+  <div id="iconModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-base">Scegli Icona Reparto</h3>
+        <button onclick="closeIconModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="editIconGrid" class="grid grid-cols-5 gap-2.5"></div>
+    </div>
+  </div>
+
   <script>
     let db = null;
     let storeData = { categorie: {}, prodotti: {}, impostazioni: {} };
     let currentBase64Img = "";
+    let selectedNewCatIcon = "fa-basket-shopping";
+    let editingIconCatId = null;
+
+    const AVAILABLE_ICONS = [
+      { id: "fa-bacon", label: "Salumi" },
+      { id: "fa-drumstick-bite", label: "Carne" },
+      { id: "fa-cheese", label: "Formaggi" },
+      { id: "fa-bread-slice", label: "Pane" },
+      { id: "fa-burger", label: "Panini" },
+      { id: "fa-bottle-droplet", label: "Latticini" },
+      { id: "fa-egg", label: "Uova/Freschi" },
+      { id: "fa-fish", label: "Pesce" },
+      { id: "fa-apple-whole", label: "Frutta/Verdura" },
+      { id: "fa-wine-bottle", label: "Vini/Bibite" },
+      { id: "fa-cookie-bite", label: "Dolci" },
+      { id: "fa-gift", label: "Natale/Regali" },
+      { id: "fa-tags", label: "Offerte" },
+      { id: "fa-jar", label: "Sott'oli/Dispensa" },
+      { id: "fa-utensils", label: "Gastronomia" },
+      { id: "fa-basket-shopping", label: "Spesa" }
+    ];
 
     window.onload = () => {
+      renderNewCatIconPicker();
       const savedApi = localStorage.getItem('mt_spesa_apikey');
       const savedUrl = localStorage.getItem('mt_spesa_dburl');
       if (savedApi && savedUrl) {
@@ -284,11 +363,11 @@
 
         if (!val.categorie) {
           const defaultCats = {
-            cat_salumi: { nome: "Banco Salumi", attiva: true, ordine: 1 },
-            cat_formaggi: { nome: "Formaggi", attiva: true, ordine: 2 },
-            cat_panetteria: { nome: "Panetteria", attiva: true, ordine: 3 },
-            cat_freschi: { nome: "Latticini & Freschi", attiva: true, ordine: 4 },
-            cat_offerte: { nome: "Speciali & Offerte", attiva: true, ordine: 5 }
+            cat_salumi: { nome: "Banco Salumi", icona: "fa-bacon", attiva: true, ordine: 1 },
+            cat_formaggi: { nome: "Formaggi", icona: "fa-cheese", attiva: true, ordine: 2 },
+            cat_panetteria: { nome: "Panetteria", icona: "fa-bread-slice", attiva: true, ordine: 3 },
+            cat_freschi: { nome: "Latticini & Freschi", icona: "fa-bottle-droplet", attiva: true, ordine: 4 },
+            cat_offerte: { nome: "Speciali & Offerte", icona: "fa-tags", attiva: true, ordine: 5 }
           };
           db.ref('negozio_spesa/categorie').set(defaultCats);
         }
@@ -333,14 +412,28 @@
       renderCategories();
       renderProducts();
       const imp = storeData.impostazioni;
+      const paniniOn = imp.paniniAttivo !== false;
+
+      // Aggiorna tasto rapido Panini nella tab Prodotti
+      const qBtn = document.getElementById('quickPaniniToggleBtn');
+      const qSub = document.getElementById('quickPaniniSub');
+      if (paniniOn) {
+        qBtn.textContent = "Disponibili (Spegni)";
+        qBtn.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold transition shrink-0 bg-emerald-100 text-emerald-800 hover:bg-emerald-200";
+        qSub.textContent = "I clienti possono ordinarli ora";
+      } else {
+        qBtn.textContent = "Terminati (Riattiva)";
+        qBtn.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold transition shrink-0 bg-red-100 text-red-700 hover:bg-red-200";
+        qSub.textContent = "Bloccati sul sito (Terminati per oggi)";
+      }
+
       document.getElementById('setWhatsapp').value = imp.whatsapp || "";
       document.getElementById('setAvviso').value = imp.avviso || "";
       document.getElementById('setOrari').value = imp.orari || "Lun-Sab: 08:00 - 13:30 / 16:30 - 20:30";
       document.getElementById('setPin').value = imp.pin || "1234";
-      document.getElementById('setPaniniAttivo').checked = imp.paniniAttivo !== false;
+      document.getElementById('setPaniniAttivo').checked = paniniOn;
       document.getElementById('setPaniniTipiPane').value = imp.paniniTipiPane || "Ciabatta, Panino Morbido";
 
-      // Seleziona categorie salumi e formaggi di default se non ancora salvate
       const catEntries = Object.entries(storeData.categorie);
       const salumiDefault = imp.paniniCatSalumi || (catEntries.find(([_, c]) => c.nome.toLowerCase().includes('salum'))?.[0] || "");
       const formaggiDefault = imp.paniniCatFormaggi || (catEntries.find(([_, c]) => c.nome.toLowerCase().includes('formagg'))?.[0] || "");
@@ -348,7 +441,52 @@
       document.getElementById('setPaniniCatFormaggi').value = formaggiDefault;
     }
 
-    // --- GESTIONE & ORDINAMENTO CATEGORIE ---
+    function togglePaniniQuick() {
+      const curr = storeData.impostazioni.paniniAttivo !== false;
+      db.ref('negozio_spesa/impostazioni/paniniAttivo').set(!curr);
+    }
+
+    // --- GESTIONE ICONE & CATEGORIE ---
+    function renderNewCatIconPicker() {
+      const box = document.getElementById('newCatIconPicker');
+      box.innerHTML = AVAILABLE_ICONS.map(ic => `
+        <button type="button" onclick="selectNewCatIcon('${ic.id}')" title="${ic.label}"
+          class="p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition ${selectedNewCatIcon === ic.id ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}">
+          <i class="fa-solid ${ic.id} text-sm"></i>
+        </button>
+      `).join('');
+    }
+
+    function selectNewCatIcon(iconId) {
+      selectedNewCatIcon = iconId;
+      renderNewCatIconPicker();
+    }
+
+    function openIconModal(catId) {
+      editingIconCatId = catId;
+      const currIcon = storeData.categorie[catId]?.icona || "fa-basket-shopping";
+      const grid = document.getElementById('editIconGrid');
+      grid.innerHTML = AVAILABLE_ICONS.map(ic => `
+        <button type="button" onclick="updateCategoryIcon('${ic.id}')"
+          class="p-3 rounded-xl border flex flex-col items-center gap-1 ${currIcon === ic.id ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 hover:bg-slate-100'}">
+          <i class="fa-solid ${ic.id} text-base"></i>
+          <span class="text-[9px] truncate w-full text-center">${ic.label}</span>
+        </button>
+      `).join('');
+      document.getElementById('iconModal').classList.remove('hidden');
+    }
+
+    function closeIconModal() {
+      editingIconCatId = null;
+      document.getElementById('iconModal').classList.add('hidden');
+    }
+
+    function updateCategoryIcon(iconId) {
+      if (!editingIconCatId) return;
+      db.ref('negozio_spesa/categorie/' + editingIconCatId + '/icona').set(iconId);
+      closeIconModal();
+    }
+
     function getSortedCategories() {
       return Object.entries(storeData.categorie).sort((a, b) => (a[1].ordine || 999) - (b[1].ordine || 999));
     }
@@ -359,7 +497,12 @@
       const id = 'cat_' + Date.now();
       const cats = getSortedCategories();
       const maxOrdine = cats.length > 0 ? Math.max(...cats.map(([_, c]) => c.ordine || 0)) : 0;
-      db.ref('negozio_spesa/categorie/' + id).set({ nome, attiva: true, ordine: maxOrdine + 1 });
+      db.ref('negozio_spesa/categorie/' + id).set({
+        nome,
+        icona: selectedNewCatIcon,
+        attiva: true,
+        ordine: maxOrdine + 1
+      });
       document.getElementById('newCatName').value = "";
     }
 
@@ -368,7 +511,6 @@
       const targetIndex = index + direction;
       if (targetIndex < 0 || targetIndex >= cats.length) return;
 
-      // Scambia posizione e riassegna ordine pulito 1..N
       const temp = cats[index];
       cats[index] = cats[targetIndex];
       cats[targetIndex] = temp;
@@ -421,6 +563,8 @@
         selSalumi.innerHTML += opt;
         selFormaggi.innerHTML += opt;
 
+        const iconClass = c.icona || "fa-basket-shopping";
+
         list.innerHTML += `
           <div class="py-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
@@ -432,8 +576,11 @@
                   <i class="fa-solid fa-chevron-down"></i>
                 </button>
               </div>
+              <button onclick="openIconModal('${id}')" title="Cambia icona" class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 flex items-center justify-center shrink-0">
+                <i class="fa-solid ${iconClass}"></i>
+              </button>
               <div class="truncate">
-                <span class="font-semibold text-sm ${c.attiva ? 'text-slate-800' : 'text-slate-400 line-through'}">${idx + 1}. ${c.nome}</span>
+                <span class="font-semibold text-sm ${c.attiva ? 'text-slate-800' : 'text-slate-400 line-through'}">${c.nome}</span>
                 <span class="ml-1.5 text-[10px] px-2 py-0.5 rounded-full ${c.attiva ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
                   ${c.attiva ? 'Visibile' : 'Nascosta'}
                 </span>
@@ -522,7 +669,7 @@
       recognition.start();
     }
 
-    // --- PRODOTTI (ORDINATI A-Z) ---
+    // --- PRODOTTI ---
     function saveProduct() {
       const id = document.getElementById('editProdId').value || ('prod_' + Date.now());
       const nome = document.getElementById('prodNome').value.trim();
@@ -644,6 +791,152 @@
       });
     }
 
+    // --- EXCEL EXPORT / IMPORT ---
+    function downloadExcelTemplate() {
+      const rows = [
+        {
+          ID: "",
+          Nome: "Prosciutto Crudo di Parma",
+          Categoria: "Banco Salumi",
+          Tipo_Quantita: "peso",
+          Prezzo: "",
+          Note: "Dolce 24 mesi",
+          Disponibile: "SI"
+        },
+        {
+          ID: "",
+          Nome: "Panettone Artigianale 1Kg",
+          Categoria: "Speciali & Offerte",
+          Tipo_Quantita: "pezzi",
+          Prezzo: "14,90",
+          Note: "Offerta Natale",
+          Disponibile: "SI"
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Prodotti");
+      XLSX.writeFile(wb, "Modello-Prodotti-Market-Troiano.xlsx");
+    }
+
+    function exportExcel() {
+      const entries = Object.entries(storeData.prodotti)
+        .sort((a, b) => a[1].nome.localeCompare(b[1].nome, 'it', { sensitivity: 'base' }));
+
+      if (entries.length === 0) {
+        alert("Non ci sono ancora prodotti da esportare. Scarica prima il 'Modello Vuoto' se vuoi compilarlo da zero.");
+        return;
+      }
+
+      const rows = entries.map(([id, p]) => ({
+        ID: id,
+        Nome: p.nome || "",
+        Categoria: storeData.categorie[p.catId]?.nome || "Senza Categoria",
+        Tipo_Quantita: p.tipo || "peso",
+        Prezzo: p.prezzo || "",
+        Note: p.note || "",
+        Disponibile: p.disponibile !== false ? "SI" : "NO"
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Prodotti");
+      XLSX.writeFile(wb, `Market-Troiano-Catalogo-${new Date().toISOString().slice(0,10)}.xlsx`);
+    }
+
+    function importExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async e => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "" });
+
+          if (!rows || rows.length === 0) {
+            alert("Il file Excel sembra vuoto.");
+            return;
+          }
+
+          // Mappa nome categoria -> ID esistente
+          const catMap = {};
+          let maxOrdine = 0;
+          Object.entries(storeData.categorie).forEach(([id, c]) => {
+            catMap[c.nome.trim().toLowerCase()] = id;
+            if ((c.ordine || 0) > maxOrdine) maxOrdine = c.ordine;
+          });
+
+          const newCatsUpdates = {};
+          const prodsUpdates = {};
+          let importedCount = 0;
+
+          rows.forEach((row, idx) => {
+            const nome = String(row.Nome || row.nome || "").trim();
+            if (!nome) return;
+
+            const catName = String(row.Categoria || row.categoria || "Generale").trim();
+            const catKey = catName.toLowerCase();
+            let catId = catMap[catKey];
+
+            // Se la categoria non esiste, la crea al volo
+            if (!catId) {
+              catId = 'cat_' + (Date.now() + idx);
+              maxOrdine++;
+              catMap[catKey] = catId;
+              newCatsUpdates[catId] = {
+                nome: catName,
+                icona: "fa-basket-shopping",
+                attiva: true,
+                ordine: maxOrdine
+              };
+            }
+
+            let tipoRaw = String(row.Tipo_Quantita || row.Tipo || "peso").trim().toLowerCase();
+            let tipo = "peso";
+            if (tipoRaw.includes("pezz")) tipo = "pezzi";
+            else if (tipoRaw.includes("liber") || tipoRaw.includes("testo")) tipo = "libero";
+
+            const prezzo = String(row.Prezzo || row.prezzo || "").trim();
+            const note = String(row.Note || row.note || "").trim();
+            const dispRaw = String(row.Disponibile || row.disponibile || "SI").trim().toUpperCase();
+            const disponibile = !(dispRaw === "NO" || dispRaw === "0" || dispRaw === "FALSE");
+
+            const existingId = String(row.ID || row.id || "").trim();
+            const prodId = (existingId && storeData.prodotti[existingId]) ? existingId : ('prod_' + Date.now() + '_' + idx);
+            const existingFoto = (existingId && storeData.prodotti[existingId]) ? (storeData.prodotti[existingId].foto || "") : "";
+
+            prodsUpdates[prodId] = {
+              nome,
+              catId,
+              tipo,
+              prezzo,
+              note,
+              foto: existingFoto,
+              disponibile
+            };
+            importedCount++;
+          });
+
+          if (Object.keys(newCatsUpdates).length > 0) {
+            await db.ref('negozio_spesa/categorie').update(newCatsUpdates);
+          }
+          if (Object.keys(prodsUpdates).length > 0) {
+            await db.ref('negozio_spesa/prodotti').update(prodsUpdates);
+          }
+
+          alert(`Importazione completata! ${importedCount} prodotti caricati/aggiornati.`);
+        } catch (err) {
+          alert("Errore nella lettura del file Excel: " + err.message);
+        }
+        event.target.value = "";
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // --- IMPOSTAZIONI & BACKUP JSON ---
     function saveSettings() {
       const payload = {
         whatsapp: document.getElementById('setWhatsapp').value.trim(),
