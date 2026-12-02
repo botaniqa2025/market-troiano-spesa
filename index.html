@@ -31,18 +31,47 @@
       <span id="avvisoText"></span>
     </div>
 
-    <!-- Barra di Ricerca -->
+    <!-- Barra di Ricerca Globale -->
     <div class="relative">
       <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
-      <input id="searchClient" oninput="renderClientCatalog()" type="text" placeholder="Cerca salumi, latticini, offerte..." class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm shadow-sm focus:outline-none focus:border-emerald-500">
+      <input id="searchClient" oninput="handleSearchInput()" type="text" placeholder="Cerca un prodotto in tutto il negozio..." class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-9 py-2.5 text-sm shadow-sm focus:outline-none focus:border-emerald-500">
+      <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-3 text-slate-400 hover:text-slate-600">
+        <i class="fa-solid fa-circle-xmark"></i>
+      </button>
     </div>
 
-    <!-- Pillole Categorie -->
-    <div id="clientCategoriesBar" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+    <!-- VISTA 1: HOME CON CATEGORIE E CONFIGURATORE PANINI -->
+    <div id="homeCategoriesView" class="space-y-4">
+      <!-- Card Crea il tuo Panino -->
+      <div id="paninoPromoCard" onclick="openPaninoModal()" class="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl p-4 shadow-md cursor-pointer active:scale-[0.99] transition flex items-center justify-between gap-3">
+        <div>
+          <span class="bg-white/20 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full">Fatto al momento</span>
+          <h2 class="font-extrabold text-lg leading-tight mt-1">Crea il tuo Panino Farcito</h2>
+          <p class="text-xs text-amber-50 mt-0.5">Scegli il pane, il salume dal banco e il formaggio</p>
+        </div>
+        <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-2xl shrink-0">
+          <i class="fa-solid fa-burger"></i>
+        </div>
+      </div>
 
-    <!-- Griglia Prodotti -->
-    <div id="clientProductsGrid" class="space-y-3">
-      <p class="text-center text-sm text-slate-400 py-10">Caricamento banco e offerte...</p>
+      <div>
+        <h2 class="font-extrabold text-sm text-slate-700 uppercase tracking-wider mb-2.5 px-1">Scegli un reparto</h2>
+        <div id="categoriesGrid" class="grid grid-cols-2 gap-3">
+          <p class="col-span-2 text-center text-xs text-slate-400 py-8">Caricamento reparti...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISTA 2: PRODOTTI DI UNA CATEGORIA O RICERCA -->
+    <div id="categoryProductsView" class="hidden space-y-3">
+      <div class="flex items-center justify-between bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
+        <button onclick="backToCategories()" class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl">
+          <i class="fa-solid fa-arrow-left"></i> Tutti i Reparti
+        </button>
+        <h2 id="activeCategoryTitle" class="font-extrabold text-sm text-slate-800 truncate px-2"></h2>
+      </div>
+
+      <div id="clientProductsGrid" class="space-y-3"></div>
     </div>
 
     <!-- Box Lista Libera -->
@@ -63,7 +92,7 @@
     <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
       <div>
         <p class="text-xs text-slate-500">La tua lista spesa</p>
-        <p class="font-extrabold text-base text-emerald-700"><span id="cartCount">0</span> articoli selezionati</p>
+        <p class="font-extrabold text-base text-emerald-700"><span id="cartCount">0</span> articoli nel sacchetto</p>
       </div>
       <button onclick="openCheckoutModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-xl text-sm shadow flex items-center gap-2">
         <span>Vedi & Invia</span>
@@ -72,9 +101,59 @@
     </div>
   </div>
 
+  <!-- MODALE COMPOSIZIONE PANINO -->
+  <div id="paninoModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <div>
+          <h2 class="font-extrabold text-lg text-slate-800">Crea il tuo Panino</h2>
+          <p class="text-xs text-slate-500">Componilo come preferisci dal banco</p>
+        </div>
+        <button onclick="closePaninoModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label class="text-xs font-extrabold text-slate-700 uppercase">1. Tipo di Pane *</label>
+          <select id="paninoPaneSelect" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-slate-50 font-semibold"></select>
+        </div>
+
+        <div>
+          <label class="text-xs font-extrabold text-slate-700 uppercase">2. Salume / Affettato</label>
+          <select id="paninoSalumeSelect" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-slate-50 font-semibold"></select>
+        </div>
+
+        <div>
+          <label class="text-xs font-extrabold text-slate-700 uppercase">3. Formaggio</label>
+          <select id="paninoFormaggioSelect" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-slate-50 font-semibold"></select>
+        </div>
+
+        <div>
+          <label class="text-xs font-extrabold text-slate-700 uppercase">4. Extra o Note (Opzionale)</label>
+          <input id="paninoExtraNote" type="text" placeholder="Es. Con sott'oli, lattuga, ben caldo..." class="w-full border rounded-xl p-2.5 text-sm mt-1">
+        </div>
+
+        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl">
+          <span class="text-xs font-extrabold text-slate-700">Quanti panini così?</span>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="changePaninoModalQty(-1)" class="w-8 h-8 rounded-lg bg-white border font-extrabold text-base">-</button>
+            <span id="paninoModalQty" class="font-extrabold text-base w-5 text-center">1</span>
+            <button type="button" onclick="changePaninoModalQty(1)" class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-extrabold text-base">+</button>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="addComposedPaninoToCart()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-lg">
+        + Aggiungi Panino al Sacchetto
+      </button>
+    </div>
+  </div>
+
   <!-- MODALE RIEPILOGO & INVIO WHATSAPP -->
   <div id="checkoutModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4">
       <div class="flex justify-between items-center border-b pb-3">
         <h2 class="font-extrabold text-lg">Riepilogo Ordine</h2>
         <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
@@ -94,15 +173,26 @@
           <label class="text-xs font-bold text-slate-600">Il tuo Nome *</label>
           <input id="clientName" type="text" placeholder="Es. Maria Rossi" class="w-full border rounded-xl p-2.5 text-sm mt-1">
         </div>
+
         <div>
           <label class="text-xs font-bold text-slate-600">Quando passi a ritirare? *</label>
-          <select id="pickupTime" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white">
-            <option value="Appena pronto (entro 30/45 min)">Appena pronto (entro 30/45 min)</option>
-            <option value="Stamattina (entro le 13:30)">Stamattina (entro le 13:30)</option>
-            <option value="Oggi pomeriggio (17:00 - 20:30)">Oggi pomeriggio (17:00 - 20:30)</option>
-            <option value="Domani mattina">Domani mattina</option>
+          <select id="pickupType" onchange="toggleCustomPickupFields()" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white font-semibold">
+            <option value="pronto">Appena pronto</option>
+            <option value="programmato">Scegli data e ora</option>
           </select>
         </div>
+
+        <div id="customPickupBox" class="hidden grid grid-cols-2 gap-2 bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
+          <div>
+            <label class="text-[11px] font-bold text-emerald-900">Giorno *</label>
+            <input id="pickupDate" type="date" class="w-full border rounded-lg p-2 text-xs mt-1 bg-white">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-emerald-900">Orario indicativo *</label>
+            <input id="pickupHour" type="time" class="w-full border rounded-lg p-2 text-xs mt-1 bg-white">
+          </div>
+        </div>
+
         <div>
           <label class="text-xs font-bold text-slate-600">Note per il banco (opzionale)</label>
           <input id="orderNotes" type="text" placeholder="Es. Prosciutto tagliato sottile, pane ben cotto..." class="w-full border rounded-xl p-2.5 text-sm mt-1">
@@ -128,8 +218,16 @@
     const db = firebase.database();
 
     let storeData = { categorie: {}, prodotti: {}, impostazioni: {} };
-    let selectedCat = "ALL";
+    let activeCatId = null; // null = schermata categorie home
     let cart = [];
+    let paninoQtyTemp = 1;
+
+    // Imposta data odierna di default nel selettore ritiro
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('pickupDate').value = today;
+      document.getElementById('pickupDate').min = today;
+    });
 
     db.ref('negozio_spesa').on('value', snap => {
       storeData = snap.val() || { categorie: {}, prodotti: {}, impostazioni: {} };
@@ -144,45 +242,117 @@
         document.getElementById('avvisoBanner').classList.add('hidden');
       }
 
-      renderClientCategories();
-      renderClientCatalog();
+      document.getElementById('paninoPromoCard').classList.toggle('hidden', storeData.impostazioni.paniniAttivo === false);
+
+      renderCategoriesHome();
+      if (activeCatId || document.getElementById('searchClient').value.trim()) {
+        renderFilteredProducts();
+      }
     });
 
-    function renderClientCategories() {
-      const bar = document.getElementById('clientCategoriesBar');
+    // --- NAVIGAZIONE CATEGORIE HOME ---
+    function renderCategoriesHome() {
+      const grid = document.getElementById('categoriesGrid');
       const activeCats = Object.entries(storeData.categorie)
-        .filter(([id, c]) => c.attiva)
-        .sort((a, b) => (a[1].ordine || 0) - (b[1].ordine || 0));
+        .filter(([_, c]) => c.attiva)
+        .sort((a, b) => (a[1].ordine || 999) - (b[1].ordine || 999));
 
-      let html = `<button onclick="selectCategory('ALL')" class="px-4 py-2 rounded-full text-xs font-bold shrink-0 transition ${selectedCat === 'ALL' ? 'bg-emerald-600 text-white shadow' : 'bg-white text-slate-600 border'}">Tutti</button>`;
+      if (activeCats.length === 0) {
+        grid.innerHTML = '<p class="col-span-2 text-center text-xs text-slate-400 py-8">Nessun reparto attivo al momento.</p>';
+        return;
+      }
+
+      const allProds = Object.values(storeData.prodotti);
+      grid.innerHTML = "";
+
       activeCats.forEach(([id, c]) => {
-        html += `<button onclick="selectCategory('${id}')" class="px-4 py-2 rounded-full text-xs font-bold shrink-0 transition ${selectedCat === id ? 'bg-emerald-600 text-white shadow' : 'bg-white text-slate-600 border'}">${c.nome}</button>`;
+        const count = allProds.filter(p => p.catId === id).length;
+        const icon = getCategoryIcon(c.nome);
+
+        grid.innerHTML += `
+          <div onclick="openCategory('${id}')" class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm hover:border-emerald-400 active:scale-[0.98] transition cursor-pointer flex flex-col justify-between min-h-[105px]">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg mb-2">
+              <i class="fa-solid ${icon}"></i>
+            </div>
+            <div>
+              <h3 class="font-extrabold text-sm text-slate-800 leading-tight">${c.nome}</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">${count} ${count === 1 ? 'articolo' : 'articoli'}</p>
+            </div>
+          </div>
+        `;
       });
-      bar.innerHTML = html;
     }
 
-    function selectCategory(id) {
-      selectedCat = id;
-      renderClientCategories();
-      renderClientCatalog();
+    function getCategoryIcon(name) {
+      const n = name.toLowerCase();
+      if (n.includes('salum')) return 'fa-bacon';
+      if (n.includes('formagg')) return 'fa-cheese';
+      if (n.includes('pan')) return 'fa-bread-slice';
+      if (n.includes('latt') || n.includes('fresch')) return 'fa-bottle-droplet';
+      if (n.includes('natal') || n.includes('offert')) return 'fa-tags';
+      return 'fa-basket-shopping';
     }
 
-    function renderClientCatalog() {
+    function openCategory(id) {
+      activeCatId = id;
+      document.getElementById('searchClient').value = "";
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      document.getElementById('homeCategoriesView').classList.add('hidden');
+      document.getElementById('categoryProductsView').classList.remove('hidden');
+      document.getElementById('activeCategoryTitle').textContent = storeData.categorie[id]?.nome || "Reparto";
+      renderFilteredProducts();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function backToCategories() {
+      activeCatId = null;
+      document.getElementById('searchClient').value = "";
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      document.getElementById('categoryProductsView').classList.add('hidden');
+      document.getElementById('homeCategoriesView').classList.remove('hidden');
+    }
+
+    function handleSearchInput() {
+      const q = document.getElementById('searchClient').value.trim();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', q === "");
+      if (q.length > 0) {
+        document.getElementById('homeCategoriesView').classList.add('hidden');
+        document.getElementById('categoryProductsView').classList.remove('hidden');
+        document.getElementById('activeCategoryTitle').textContent = `Ricerca: "${q}"`;
+        renderFilteredProducts();
+      } else if (activeCatId) {
+        document.getElementById('activeCategoryTitle').textContent = storeData.categorie[activeCatId]?.nome || "Reparto";
+        renderFilteredProducts();
+      } else {
+        backToCategories();
+      }
+    }
+
+    function clearSearch() {
+      document.getElementById('searchClient').value = "";
+      handleSearchInput();
+    }
+
+    // --- RENDER PRODOTTI (A-Z) ---
+    function renderFilteredProducts() {
       const grid = document.getElementById('clientProductsGrid');
-      const q = document.getElementById('searchClient').value.toLowerCase();
+      const q = document.getElementById('searchClient').value.trim().toLowerCase();
 
       const validCatIds = new Set(
         Object.entries(storeData.categorie).filter(([_, c]) => c.attiva).map(([id]) => id)
       );
 
-      const items = Object.entries(storeData.prodotti).filter(([id, p]) => {
-        if (!validCatIds.has(p.catId)) return false;
-        if (selectedCat !== "ALL" && p.catId !== selectedCat) return false;
-        return p.nome.toLowerCase().includes(q) || (p.note && p.note.toLowerCase().includes(q));
-      });
+      const items = Object.entries(storeData.prodotti)
+        .filter(([id, p]) => {
+          if (!validCatIds.has(p.catId)) return false;
+          if (!q && activeCatId && p.catId !== activeCatId) return false;
+          if (q) return p.nome.toLowerCase().includes(q) || (p.note && p.note.toLowerCase().includes(q));
+          return true;
+        })
+        .sort((a, b) => a[1].nome.localeCompare(b[1].nome, 'it', { sensitivity: 'base' }));
 
       if (items.length === 0) {
-        grid.innerHTML = '<p class="text-center text-xs text-slate-400 py-8">Nessun prodotto in questa sezione.</p>';
+        grid.innerHTML = '<p class="text-center text-xs text-slate-400 py-8">Nessun prodotto trovato in questa sezione.</p>';
         return;
       }
 
@@ -195,40 +365,44 @@
 
         let selectorHtml = "";
         if (!p.disponibile) {
-          selectorHtml = `<span class="inline-block bg-red-100 text-red-700 text-xs font-bold px-3 py-1 rounded-lg">Terminato per oggi</span>`;
+          selectorHtml = `<span class="inline-block bg-red-100 text-red-700 text-xs font-bold px-3 py-1 rounded-lg mt-1.5">Terminato per oggi</span>`;
         } else if (p.tipo === 'peso') {
           selectorHtml = `
-            <div class="flex items-center gap-1.5 mt-2">
-              <select id="qty_${id}" class="border rounded-lg px-2 py-1.5 text-xs bg-slate-50 font-semibold">
-                <option value="100g">100g</option>
-                <option value="150g">150g</option>
-                <option value="200g" selected>200g</option>
-                <option value="300g">300g</option>
-                <option value="500g">500g</option>
-                <option value="1 Kg">1 Kg</option>
-              </select>
-              <button onclick="addProductToCart('${id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
-                + Aggiungi
-              </button>
+            <div class="space-y-1.5 mt-2">
+              <div class="flex items-center gap-1.5">
+                <select id="qty_${id}" onchange="toggleCustomWeight('${id}')" class="border rounded-lg px-2 py-1.5 text-xs bg-slate-50 font-semibold flex-1 min-w-0">
+                  <option value="50g">50g</option>
+                  <option value="100g" selected>100g</option>
+                  <option value="150g">150g</option>
+                  <option value="200g">200g</option>
+                  <option value="300g">300g</option>
+                  <option value="500g">500g</option>
+                  <option value="1 Kg">1 Kg</option>
+                  <option value="CUSTOM">Altra quantità...</option>
+                </select>
+                <button onclick="addProductToCart('${id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">
+                  + Aggiungi
+                </button>
+              </div>
+              <input id="custom_qty_${id}" type="text" placeholder="Scrivi peso (es. 250g, 3 Kg...)" class="hidden w-full border border-emerald-400 rounded-lg px-2.5 py-1.5 text-xs bg-emerald-50/40">
             </div>`;
         } else if (p.tipo === 'libero') {
           selectorHtml = `
             <div class="flex items-center gap-1.5 mt-2">
-              <input id="qty_${id}" type="text" placeholder="Es. 2 panini con..." class="border rounded-lg px-2 py-1.5 text-xs flex-1 min-w-0">
+              <input id="qty_${id}" type="text" placeholder="Scrivi richiesta..." class="border rounded-lg px-2 py-1.5 text-xs flex-1 min-w-0">
               <button onclick="addProductToCart('${id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">
                 + Aggiungi
               </button>
             </div>`;
         } else {
+          // A PEZZI con step - 1 +
           selectorHtml = `
-            <div class="flex items-center gap-1.5 mt-2">
-              <select id="qty_${id}" class="border rounded-lg px-2 py-1.5 text-xs bg-slate-50 font-semibold">
-                <option value="1 pz">1 pz</option>
-                <option value="2 pz">2 pz</option>
-                <option value="3 pz">3 pz</option>
-                <option value="4 pz">4 pz</option>
-                <option value="6 pz">6 pz</option>
-              </select>
+            <div class="flex items-center gap-2 mt-2">
+              <div class="flex items-center border rounded-lg bg-slate-50">
+                <button type="button" onclick="stepPieceInput('${id}', -1)" class="px-2.5 py-1 text-xs font-extrabold text-slate-600">-</button>
+                <input id="qty_${id}" type="number" value="1" min="1" readonly class="w-8 text-center text-xs font-extrabold bg-transparent">
+                <button type="button" onclick="stepPieceInput('${id}', 1)" class="px-2.5 py-1 text-xs font-extrabold text-emerald-700">+</button>
+              </div>
               <button onclick="addProductToCart('${id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
                 + Aggiungi
               </button>
@@ -252,21 +426,147 @@
       });
     }
 
+    function toggleCustomWeight(id) {
+      const sel = document.getElementById('qty_' + id);
+      const customInp = document.getElementById('custom_qty_' + id);
+      if (sel.value === 'CUSTOM') {
+        customInp.classList.remove('hidden');
+        customInp.focus();
+      } else {
+        customInp.classList.add('hidden');
+      }
+    }
+
+    function stepPieceInput(id, delta) {
+      const inp = document.getElementById('qty_' + id);
+      let val = parseInt(inp.value || "1", 10) + delta;
+      if (val < 1) val = 1;
+      inp.value = val;
+    }
+
+    // --- CONFIGURATORE PANINI ---
+    function openPaninoModal() {
+      paninoQtyTemp = 1;
+      document.getElementById('paninoModalQty').textContent = "1";
+      document.getElementById('paninoExtraNote').value = "";
+
+      // Tipi di pane
+      const paneSel = document.getElementById('paninoPaneSelect');
+      const tipiPane = (storeData.impostazioni.paniniTipiPane || "Ciabatta, Panino Morbido")
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+      paneSel.innerHTML = tipiPane.map(t => `<option value="${t}">${t}</option>`).join('');
+
+      // Salumi disponibili
+      const salumeSel = document.getElementById('paninoSalumeSelect');
+      const catSalumiId = storeData.impostazioni.paniniCatSalumi;
+      const salumi = Object.values(storeData.prodotti)
+        .filter(p => p.catId === catSalumiId && p.disponibile)
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+      salumeSel.innerHTML = `<option value="NO">-- Nessun salume --</option>` +
+        salumi.map(s => `<option value="${s.nome}">${s.nome}</option>`).join('');
+
+      // Formaggi disponibili
+      const formaggioSel = document.getElementById('paninoFormaggioSelect');
+      const catFormaggiId = storeData.impostazioni.paniniCatFormaggi;
+      const formaggi = Object.values(storeData.prodotti)
+        .filter(p => p.catId === catFormaggiId && p.disponibile)
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+      formaggioSel.innerHTML = `<option value="NO">-- Nessun formaggio --</option>` +
+        formaggi.map(f => `<option value="${f.nome}">${f.nome}</option>`).join('');
+
+      document.getElementById('paninoModal').classList.remove('hidden');
+    }
+
+    function closePaninoModal() {
+      document.getElementById('paninoModal').classList.add('hidden');
+    }
+
+    function changePaninoModalQty(delta) {
+      paninoQtyTemp += delta;
+      if (paninoQtyTemp < 1) paninoQtyTemp = 1;
+      document.getElementById('paninoModalQty').textContent = paninoQtyTemp;
+    }
+
+    function addComposedPaninoToCart() {
+      const pane = document.getElementById('paninoPaneSelect').value;
+      const salume = document.getElementById('paninoSalumeSelect').value;
+      const formaggio = document.getElementById('paninoFormaggioSelect').value;
+      const extra = document.getElementById('paninoExtraNote').value.trim();
+
+      if (salume === "NO" && formaggio === "NO" && !extra) {
+        alert("Seleziona almeno un salume, un formaggio o scrivi come vuoi farcirlo!");
+        return;
+      }
+
+      let farcitura = [];
+      if (salume !== "NO") farcitura.push(salume);
+      if (formaggio !== "NO") farcitura.push(formaggio);
+      if (extra) farcitura.push(extra);
+
+      const titolo = `Panino (${pane}): ${farcitura.join(' + ')}`;
+
+      cart.push({
+        nome: titolo,
+        isCountable: true,
+        count: paninoQtyTemp,
+        qty: `${paninoQtyTemp} pz`,
+        cat: "Panini Farciti",
+        prezzo: ""
+      });
+
+      updateCartUI();
+      closePaninoModal();
+    }
+
+    // --- CARRELLO ---
     function addProductToCart(id) {
       const p = storeData.prodotti[id];
       const qtyEl = document.getElementById('qty_' + id);
-      const qty = qtyEl ? qtyEl.value.trim() : "1 pz";
-      if (!qty) {
-        alert("Specifica come lo desideri prima di aggiungere.");
-        return;
+      const catName = storeData.categorie[p.catId]?.nome || "Reparto";
+
+      if (p.tipo === 'peso') {
+        let finalWeight = qtyEl.value;
+        if (finalWeight === 'CUSTOM') {
+          const customVal = document.getElementById('custom_qty_' + id).value.trim();
+          if (!customVal) {
+            alert("Scrivi la quantità desiderata (es. 250g o 3 Kg).");
+            return;
+          }
+          finalWeight = customVal;
+          document.getElementById('custom_qty_' + id).value = "";
+        }
+        cart.push({ nome: p.nome, isCountable: false, qty: finalWeight, cat: catName, prezzo: p.prezzo || "" });
+      } else if (p.tipo === 'libero') {
+        const txt = qtyEl.value.trim();
+        if (!txt) {
+          alert("Scrivi prima i dettagli della richiesta.");
+          return;
+        }
+        cart.push({ nome: p.nome, isCountable: false, qty: txt, cat: catName, prezzo: p.prezzo || "" });
+        qtyEl.value = "";
+      } else {
+        // A pezzi (modificabile anche dopo nel carrello)
+        const num = parseInt(qtyEl.value || "1", 10);
+        const existingIdx = cart.findIndex(item => item.prodId === id && item.isCountable);
+        if (existingIdx > -1) {
+          cart[existingIdx].count += num;
+          cart[existingIdx].qty = `${cart[existingIdx].count} pz`;
+        } else {
+          cart.push({
+            prodId: id,
+            nome: p.nome,
+            isCountable: true,
+            count: num,
+            qty: `${num} pz`,
+            cat: catName,
+            prezzo: p.prezzo || ""
+          });
+        }
+        qtyEl.value = 1;
       }
-      cart.push({
-        nome: p.nome,
-        qty,
-        cat: storeData.categorie[p.catId]?.nome || "Reparto",
-        prezzo: p.prezzo || ""
-      });
-      if (p.tipo === 'libero' && qtyEl) qtyEl.value = "";
+
       updateCartUI();
     }
 
@@ -274,9 +574,22 @@
       const inp = document.getElementById('extraItemInput');
       const val = inp.value.trim();
       if (!val) return;
-      cart.push({ nome: val, qty: "Richiesta extra", cat: "Scaffali / Extra", prezzo: "" });
+      cart.push({ nome: val, isCountable: false, qty: "Richiesta extra", cat: "Scaffali / Extra", prezzo: "" });
       inp.value = "";
       updateCartUI();
+    }
+
+    function updateCartItemCount(index, delta) {
+      const item = cart[index];
+      if (!item || !item.isCountable) return;
+      item.count += delta;
+      if (item.count <= 0) {
+        cart.splice(index, 1);
+      } else {
+        item.qty = `${item.count} pz`;
+      }
+      updateCartUI();
+      renderCartModal();
     }
 
     function removeFromCart(index) {
@@ -286,7 +599,8 @@
     }
 
     function updateCartUI() {
-      document.getElementById('cartCount').textContent = cart.length;
+      const totalItems = cart.reduce((acc, item) => acc + (item.isCountable ? item.count : 1), 0);
+      document.getElementById('cartCount').textContent = totalItems;
       document.getElementById('cartBar').classList.toggle('hidden', cart.length === 0);
     }
 
@@ -299,6 +613,11 @@
       document.getElementById('checkoutModal').classList.add('hidden');
     }
 
+    function toggleCustomPickupFields() {
+      const val = document.getElementById('pickupType').value;
+      document.getElementById('customPickupBox').classList.toggle('hidden', val !== 'programmato');
+    }
+
     function renderCartModal() {
       const list = document.getElementById('cartItemsList');
       if (cart.length === 0) {
@@ -307,15 +626,21 @@
       }
       list.innerHTML = "";
       cart.forEach((item, idx) => {
+        const controls = item.isCountable
+          ? `<div class="flex items-center gap-1.5 shrink-0">
+               <button onclick="updateCartItemCount(${idx}, -1)" class="w-7 h-7 rounded-lg bg-slate-100 font-extrabold text-xs">-</button>
+               <span class="text-xs font-extrabold w-6 text-center">${item.count}</span>
+               <button onclick="updateCartItemCount(${idx}, 1)" class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold text-xs">+</button>
+             </div>`
+          : `<button onclick="removeFromCart(${idx})" class="text-red-500 p-2 text-xs shrink-0"><i class="fa-solid fa-trash"></i></button>`;
+
         list.innerHTML += `
           <div class="py-2.5 flex justify-between items-center gap-2">
-            <div>
-              <p class="font-bold text-sm text-slate-800">${item.nome}</p>
+            <div class="min-w-0">
+              <p class="font-bold text-sm text-slate-800 leading-snug">${item.nome}</p>
               <p class="text-xs text-slate-500">${item.cat} • <b>${item.qty}</b> ${item.prezzo ? `(€ ${item.prezzo})` : ''}</p>
             </div>
-            <button onclick="removeFromCart(${idx})" class="text-red-500 p-2 text-xs">
-              <i class="fa-solid fa-trash"></i>
-            </button>
+            ${controls}
           </div>
         `;
       });
@@ -323,7 +648,7 @@
 
     function sendWhatsAppOrder() {
       const nome = document.getElementById('clientName').value.trim();
-      const orario = document.getElementById('pickupTime').value;
+      const pickupType = document.getElementById('pickupType').value;
       const note = document.getElementById('orderNotes').value.trim();
       const phone = (storeData.impostazioni && storeData.impostazioni.whatsapp) ? storeData.impostazioni.whatsapp.replace(/\D/g, '') : "";
 
@@ -336,9 +661,21 @@
         return;
       }
 
+      let orarioText = "Appena pronto";
+      if (pickupType === 'programmato') {
+        const d = document.getElementById('pickupDate').value;
+        const h = document.getElementById('pickupHour').value;
+        if (!d || !h) {
+          alert("Seleziona sia il giorno che l'orario di ritiro.");
+          return;
+        }
+        const [yyyy, mm, dd] = d.split('-');
+        orarioText = `${dd}/${mm}/${yyyy} alle ore ${h}`;
+      }
+
       let msg = `🛒 *NUOVO ORDINE - MARKET TROIANO*\n`;
       msg += `👤 *Cliente:* ${nome}\n`;
-      msg += `🕒 *Ritiro:* ${orario}\n\n`;
+      msg += `🕒 *Ritiro:* ${orarioText}\n\n`;
       msg += `*LISTA SPESA:*\n`;
 
       cart.forEach(item => {
