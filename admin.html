@@ -22,10 +22,10 @@
 
       <div id="firebaseSetupBox" class="space-y-3 border-t pt-3">
         <p class="text-xs font-semibold text-amber-700 bg-amber-50 p-2 rounded-lg">
-          <i class="fa-solid fa-database mr-1"></i> Inserisci le credenziali Firebase del progetto <b>market-troiano</b> (le stesse di ScadenzeZero, vengono salvate solo su questo dispositivo).
+          <i class="fa-solid fa-database mr-1"></i> Inserisci <b>apiKey</b> e <b>databaseURL</b> del nuovo database Firebase (vengono salvati solo su questo dispositivo).
         </p>
         <input id="fbApiKey" type="text" placeholder="Firebase apiKey (es. AIzaSy...)" class="w-full border rounded-xl p-2.5 text-sm">
-        <input id="fbDbUrl" type="text" placeholder="Firebase databaseURL (https://...firebaseio.com)" class="w-full border rounded-xl p-2.5 text-sm">
+        <input id="fbDbUrl" type="text" placeholder="Firebase databaseURL (https://...)" class="w-full border rounded-xl p-2.5 text-sm">
       </div>
 
       <div>
@@ -41,7 +41,6 @@
 
   <!-- PANNELLO PRINCIPALE -->
   <div id="mainPanel" class="hidden max-w-3xl mx-auto">
-    <!-- Header -->
     <header class="bg-emerald-700 text-white p-4 sticky top-0 z-30 shadow flex justify-between items-center">
       <div>
         <h1 class="font-bold text-lg leading-tight">Market Troiano</h1>
@@ -72,7 +71,6 @@
 
     <!-- SEZIONE 1: PRODOTTI -->
     <section id="sec-prodotti" class="p-4 space-y-4">
-      <!-- Form Aggiungi / Modifica Prodotto -->
       <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
         <div class="flex justify-between items-center">
           <h2 id="formProdTitle" class="font-bold text-base text-slate-800">Nuovo Prodotto</h2>
@@ -212,10 +210,9 @@
     let storeData = { categorie: {}, prodotti: {}, impostazioni: {} };
     let currentBase64Img = "";
 
-    // Inizializzazione campi salvati
     window.onload = () => {
-      const savedApi = localStorage.getItem('mt_fb_apikey');
-      const savedUrl = localStorage.getItem('mt_fb_dburl');
+      const savedApi = localStorage.getItem('mt_spesa_apikey');
+      const savedUrl = localStorage.getItem('mt_spesa_dburl');
       if (savedApi && savedUrl) {
         document.getElementById('fbApiKey').value = savedApi;
         document.getElementById('fbDbUrl').value = savedUrl;
@@ -235,8 +232,8 @@
         alert("Inserisci apiKey e databaseURL di Firebase.");
         return;
       }
-      localStorage.setItem('mt_fb_apikey', apiKey);
-      localStorage.setItem('mt_fb_dburl', databaseURL);
+      localStorage.setItem('mt_spesa_apikey', apiKey);
+      localStorage.setItem('mt_spesa_dburl', databaseURL);
       initFirebase(apiKey, databaseURL, false, pin);
     }
 
@@ -259,7 +256,6 @@
         document.getElementById('authScreen').classList.add('hidden');
         document.getElementById('mainPanel').classList.remove('hidden');
 
-        // Se è la prima volta in assoluto, crea 4 categorie base di esempio
         if (!val.categorie) {
           const defaultCats = {
             cat_1: { nome: "Banco Salumi & Formaggi", attiva: true, ordine: 1 },
@@ -270,7 +266,6 @@
           db.ref('negozio_spesa/categorie').set(defaultCats);
         }
 
-        // Listener in tempo reale
         db.ref('negozio_spesa').on('value', s => {
           storeData = s.val() || { categorie: {}, prodotti: {}, impostazioni: {} };
           if (!storeData.categorie) storeData.categorie = {};
@@ -290,8 +285,8 @@
     }
 
     function resetFirebaseConfig() {
-      localStorage.removeItem('mt_fb_apikey');
-      localStorage.removeItem('mt_fb_dburl');
+      localStorage.removeItem('mt_spesa_apikey');
+      localStorage.removeItem('mt_spesa_dburl');
       sessionStorage.removeItem('mt_admin_logged');
       location.reload();
     }
@@ -317,7 +312,6 @@
       document.getElementById('setPin').value = imp.pin || "1234";
     }
 
-    // --- GESTIONE CATEGORIE ---
     function addCategory() {
       const nome = document.getElementById('newCatName').value.trim();
       if (!nome) return;
@@ -386,7 +380,6 @@
       filterProd.value = currentFilter;
     }
 
-    // --- COMPRESSIONE FOTO ---
     function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -418,7 +411,6 @@
       document.getElementById('fotoLabel').textContent = "Scatta / Scegli";
     }
 
-    // --- DETTATURA VOCALE ---
     function startVoiceProduct() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
@@ -432,7 +424,6 @@
 
       recognition.onresult = event => {
         const text = event.results[0][0].transcript;
-        // Cerca eventuale prezzo tipo "7 euro e 90" o "7,90"
         const priceMatch = text.match(/(\d+)[.,](\d{1,2})|\b(\d+)\s*euro(?:\s*e\s*(\d{1,2}))?/i);
         let cleanName = text;
         if (priceMatch) {
@@ -454,7 +445,6 @@
       recognition.start();
     }
 
-    // --- GESTIONE PRODOTTI ---
     function saveProduct() {
       const id = document.getElementById('editProdId').value || ('prod_' + Date.now());
       const nome = document.getElementById('prodNome').value.trim();
@@ -574,7 +564,6 @@
       });
     }
 
-    // --- IMPOSTAZIONI & BACKUP ---
     function saveSettings() {
       const payload = {
         whatsapp: document.getElementById('setWhatsapp').value.trim(),
