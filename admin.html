@@ -23,7 +23,7 @@
       <div class="text-center">
         <div class="w-16 h-16 bg-[#222834] text-[#FAF8F4] rounded-2xl flex items-center justify-center mx-auto text-2xl font-serif-brand font-extrabold mb-3 shadow-md">MT</div>
         <h1 class="text-2xl font-serif-brand font-extrabold text-[#222834]">Market Troiano</h1>
-        <p class="text-xs text-stone-500 mt-0.5">Pannello Gestione Banco, Freschi & Ordina e Ritira</p>
+        <p class="text-xs text-stone-500 mt-0.5">Pannello Gestione Banco, Ordini & Catalogo</p>
       </div>
 
       <div id="firebaseSetupBox" class="space-y-3 border-t border-stone-100 pt-4">
@@ -52,7 +52,7 @@
         <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center font-serif-brand font-extrabold text-sm">MT</div>
         <div>
           <h1 class="font-serif-brand font-bold text-lg leading-tight tracking-wide">MARKET TROIANO</h1>
-          <p class="text-[11px] text-stone-300">Pannello Gestione Negozio</p>
+          <p class="text-[11px] text-stone-300">Gestionale Negozio</p>
         </div>
       </div>
       <div class="flex gap-2">
@@ -65,35 +65,80 @@
       </div>
     </header>
 
-    <!-- Tabs -->
-    <div class="grid grid-cols-3 bg-white border-b border-stone-200 sticky top-[64px] z-20 text-xs sm:text-sm font-bold">
-      <button onclick="switchTab('prodotti')" id="tab-prodotti" class="py-3.5 border-b-2 border-[#222834] text-[#222834]">
+    <!-- Tabs (4 sezioni) -->
+    <div class="grid grid-cols-4 bg-white border-b border-stone-200 sticky top-[64px] z-20 text-[11px] sm:text-xs font-bold">
+      <button onclick="switchTab('ordini')" id="tab-ordini" class="py-3.5 border-b-2 border-[#222834] text-[#222834] relative">
+        <i class="fa-solid fa-bell-concierge mr-1"></i> Ordini
+        <span id="pendingOrdersBadge" class="hidden ml-1 bg-red-600 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+      </button>
+      <button onclick="switchTab('prodotti')" id="tab-prodotti" class="py-3.5 border-b-2 border-transparent text-stone-400">
         <i class="fa-solid fa-basket-shopping mr-1"></i> Prodotti
       </button>
       <button onclick="switchTab('categorie')" id="tab-categorie" class="py-3.5 border-b-2 border-transparent text-stone-400">
-        <i class="fa-solid fa-layer-group mr-1"></i> Categorie
+        <i class="fa-solid fa-layer-group mr-1"></i> Reparti
       </button>
       <button onclick="switchTab('impostazioni')" id="tab-impostazioni" class="py-3.5 border-b-2 border-transparent text-stone-400">
-        <i class="fa-solid fa-sliders mr-1"></i> Negozio & Excel
+        <i class="fa-solid fa-sliders mr-1"></i> Negozio
       </button>
     </div>
 
-    <!-- SEZIONE 1: PRODOTTI -->
-    <section id="sec-prodotti" class="p-4 space-y-4">
-      <!-- Interruttore Rapido Panini Farciti -->
-      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-stone-200/70 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0">
-            <i class="fa-solid fa-burger"></i>
-          </div>
-          <div>
-            <p class="font-bold text-sm text-[#222834] leading-tight">Panini Farciti al momento</p>
-            <p id="quickPaniniSub" class="text-[11px] text-stone-500">Stato attuale sul sito clienti</p>
-          </div>
+    <!-- SEZIONE 0: MONITOR ORDINI LIVE (PC CASSA) -->
+    <section id="sec-ordini" class="p-4 space-y-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-base text-[#222834]">Monitor Ordini in Tempo Reale</h2>
+          <p class="text-xs text-stone-500">Gli ordini inviati dai clienti compaiono qui automaticamente.</p>
         </div>
-        <button id="quickPaniniToggleBtn" onclick="togglePaniniQuick()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition shrink-0">
-          Attivi
-        </button>
+        <div class="flex gap-2">
+          <select id="filterOrderStatus" onchange="renderOrders()" class="border border-stone-200 rounded-xl px-3 py-2 text-xs font-bold bg-stone-50">
+            <option value="ATTIVI">Da preparare / Pronti</option>
+            <option value="ALL">Tutti gli ordini</option>
+            <option value="ritirato">Solo Ritirati</option>
+          </select>
+          <button onclick="clearCompletedOrders()" class="bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold px-3 py-2 rounded-xl">
+            <i class="fa-solid fa-broom mr-1"></i> Pulisci Ritirati
+          </button>
+        </div>
+      </div>
+
+      <div id="ordersListContainer" class="space-y-3">
+        <p class="text-center text-xs text-stone-400 py-10">Nessun ordine ricevuto finora.</p>
+      </div>
+    </section>
+
+    <!-- SEZIONE 1: PRODOTTI -->
+    <section id="sec-prodotti" class="hidden p-4 space-y-4">
+      <!-- Interruttori Rapidi Panini & Cesti Natalizi -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-stone-200/70 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-base shrink-0">
+              <i class="fa-solid fa-burger"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="font-bold text-xs text-[#222834] truncate">Panini Farciti</p>
+              <p id="quickPaniniSub" class="text-[10px] text-stone-500 truncate">Stato sul sito</p>
+            </div>
+          </div>
+          <button id="quickPaniniToggleBtn" onclick="togglePaniniQuick()" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition shrink-0">
+            Attivi
+          </button>
+        </div>
+
+        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-stone-200/70 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center text-base shrink-0">
+              <i class="fa-solid fa-gift"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="font-bold text-xs text-[#222834] truncate">Cesti Natalizi</p>
+              <p id="quickCestiSub" class="text-[10px] text-stone-500 truncate">Stato sul sito</p>
+            </div>
+          </div>
+          <button id="quickCestiToggleBtn" onclick="toggleCestiQuick()" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition shrink-0">
+            Attivi
+          </button>
+        </div>
       </div>
 
       <!-- Form Aggiungi / Modifica Prodotto -->
@@ -118,24 +163,28 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
             <label class="text-xs font-bold text-stone-500">Tipo Quantità</label>
-            <select id="prodTipo" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-white">
-              <option value="peso">A peso (50g, 100g, a scelta...)</option>
+            <select id="prodTipo" class="w-full border border-stone-200 rounded-xl p-2.5 text-xs mt-1 bg-white">
+              <option value="peso">A peso (50g, 100g...)</option>
               <option value="pezzi">A pezzi (1, 2, 3...)</option>
-              <option value="libero">Testo libero (es. nota)</option>
+              <option value="libero">Testo libero</option>
             </select>
           </div>
           <div>
-            <label class="text-xs font-bold text-stone-500">Prezzo € (Opzionale)</label>
-            <input id="prodPrezzo" type="text" placeholder="Vuoto = a peso" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
+            <label class="text-xs font-bold text-stone-500">Prezzo €</label>
+            <input id="prodPrezzo" type="text" placeholder="Es. 3,50" class="w-full border border-stone-200 rounded-xl p-2.5 text-xs mt-1">
           </div>
-          <div class="col-span-2 sm:col-span-1">
-            <label class="text-xs font-bold text-stone-500">Foto (Opzionale)</label>
-            <label class="mt-1 flex items-center justify-center gap-2 border border-dashed border-stone-300 rounded-xl p-2 text-xs font-semibold text-stone-600 cursor-pointer hover:bg-stone-50">
+          <div>
+            <label class="text-xs font-bold text-stone-500">Prezzo Barrato €</label>
+            <input id="prodPrezzoBarrato" type="text" placeholder="Es. 4,90" class="w-full border border-stone-200 rounded-xl p-2.5 text-xs mt-1">
+          </div>
+          <div>
+            <label class="text-xs font-bold text-stone-500">Foto</label>
+            <label class="mt-1 flex items-center justify-center gap-1.5 border border-dashed border-stone-300 rounded-xl p-2 text-xs font-semibold text-stone-600 cursor-pointer hover:bg-stone-50">
               <i class="fa-solid fa-camera text-emerald-700"></i>
-              <span id="fotoLabel">Scatta / Scegli</span>
+              <span id="fotoLabel" class="truncate">Scatta</span>
               <input id="prodFotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
             </label>
           </div>
@@ -143,10 +192,16 @@
 
         <div class="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
           <input id="prodNote" type="text" placeholder="Descrizione breve o note (es. Dolce, stagionato 24 mesi...)" class="flex-1 border border-stone-200 rounded-xl p-2.5 text-xs">
-          <label class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl text-xs font-bold text-amber-900 cursor-pointer shrink-0">
-            <input id="prodPerPanino" type="checkbox" class="w-4 h-4 accent-amber-600">
-            <span><i class="fa-solid fa-burger text-amber-600 mr-1"></i> Usabile nei Panini</span>
-          </label>
+          <div class="flex gap-2 shrink-0">
+            <label class="flex items-center gap-1.5 bg-red-50 border border-red-200 px-2.5 py-2 rounded-xl text-[11px] font-bold text-red-900 cursor-pointer">
+              <input id="prodInOfferta" type="checkbox" class="w-3.5 h-3.5 accent-red-600">
+              <span><i class="fa-solid fa-fire text-red-600 mr-0.5"></i> In Offerta</span>
+            </label>
+            <label class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-2.5 py-2 rounded-xl text-[11px] font-bold text-amber-900 cursor-pointer">
+              <input id="prodPerPanino" type="checkbox" class="w-3.5 h-3.5 accent-amber-600">
+              <span><i class="fa-solid fa-burger text-amber-600 mr-0.5"></i> Panini</span>
+            </label>
+          </div>
         </div>
 
         <div id="fotoPreviewWrap" class="hidden flex items-center gap-3 bg-stone-50 p-2 rounded-xl">
@@ -176,10 +231,10 @@
       </div>
     </section>
 
-    <!-- SEZIONE 2: CATEGORIE & ICONE -->
+    <!-- SEZIONE 2: CATEGORIE, ICONE & DEEP LINK WHATSAPP -->
     <section id="sec-categorie" class="hidden p-4 space-y-4">
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 space-y-3">
-        <h2 class="font-bold text-base">Aggiungi Categoria</h2>
+        <h2 class="font-bold text-base">Aggiungi Reparto / Categoria</h2>
         <div class="flex gap-2">
           <input id="newCatName" type="text" placeholder="Es. Banco Salumi, Formaggi, Panetteria..." class="flex-1 border border-stone-200 rounded-xl p-2.5 text-sm">
           <button onclick="addCategory()" class="bg-[#222834] hover:bg-slate-800 text-white font-bold px-4 rounded-xl text-sm">
@@ -190,7 +245,20 @@
           <label class="text-xs font-bold text-stone-500">Scegli l'icona del reparto:</label>
           <div id="newCatIconPicker" class="grid grid-cols-6 sm:grid-cols-8 gap-2 mt-1.5"></div>
         </div>
-        <p class="text-xs text-stone-500">Usa le frecce <b>↑ ↓</b> per ordinare i reparti e clicca sull'icona di una categoria per cambiarla.</p>
+      </div>
+
+      <!-- Link Rapidi Speciali per Stato WhatsApp -->
+      <div class="bg-amber-50 border border-amber-200/80 p-3.5 rounded-2xl space-y-2">
+        <p class="text-xs font-extrabold text-amber-950"><i class="fa-brands fa-whatsapp text-green-600 mr-1"></i> Link Diretti per Stato WhatsApp & Instagram</p>
+        <p class="text-[11px] text-amber-900">Tocca il tasto <i class="fa-solid fa-link"></i> accanto a un reparto (o i bottoni qui sotto) per copiare il link che apre direttamente quella sezione:</p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="copyDeepLink('panini=1', 'Crea il tuo Panino')" class="bg-white border border-amber-300 text-[#222834] text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs">
+            <i class="fa-solid fa-link text-amber-600 mr-1"></i> Link Panini Farciti
+          </button>
+          <button onclick="copyDeepLink('cesti=1', 'Cesti Natalizi')" class="bg-white border border-amber-300 text-[#222834] text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs">
+            <i class="fa-solid fa-link text-red-600 mr-1"></i> Link Cesti Natalizi
+          </button>
+        </div>
       </div>
 
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70">
@@ -198,7 +266,7 @@
       </div>
     </section>
 
-    <!-- SEZIONE 3: IMPOSTAZIONI NEGOZIO, TEMA & EXCEL -->
+    <!-- SEZIONE 3: IMPOSTAZIONI NEGOZIO, FERIE & EXCEL -->
     <section id="sec-impostazioni" class="hidden p-4 space-y-4">
       <!-- Import / Export Excel -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 space-y-3 border-l-4 border-l-emerald-700">
@@ -209,7 +277,7 @@
           </button>
         </div>
         <p class="text-xs text-stone-500">
-          Esporta tutti i prodotti su Excel per modificarli al PC, oppure importa un file <b>.xlsx</b> in un clic. (Nella colonna <b>Panino</b> scrivi <b>SI</b> o <b>NO</b>).
+          Colonne supportate: <b>ID, Nome, Categoria, Tipo_Quantita, Prezzo, Prezzo_Barrato, Note, Disponibile, Panino, Offerta</b>.
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button onclick="exportExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2">
@@ -222,14 +290,9 @@
         </div>
       </div>
 
-      <!-- Configuratore Panini -->
+      <!-- Configuratore Panini & Cesti -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 space-y-3 border-l-4 border-l-amber-500">
-        <div class="flex justify-between items-center">
-          <h2 class="font-bold text-base"><i class="fa-solid fa-burger text-amber-500 mr-1.5"></i>Crea il tuo Panino (Combo)</h2>
-          <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
-            <input id="setPaniniAttivo" type="checkbox" class="w-4 h-4 accent-[#222834]"> Disponibile oggi
-          </label>
-        </div>
+        <h2 class="font-bold text-base"><i class="fa-solid fa-burger text-amber-500 mr-1.5"></i>Configurazione Panini & Cesti</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="text-xs font-bold text-stone-500">Categoria Salumi per Panini</label>
@@ -243,6 +306,28 @@
         <div>
           <label class="text-xs font-bold text-stone-500">Tipi di Pane disponibili (separati da virgola)</label>
           <input id="setPaniniTipiPane" type="text" placeholder="Ciabatta, Panino Morbido" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
+        </div>
+        <div class="flex gap-4 pt-1">
+          <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+            <input id="setPaniniAttivo" type="checkbox" class="w-4 h-4 accent-[#222834]"> Panini Disponibili
+          </label>
+          <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+            <input id="setCestiAttivo" type="checkbox" class="w-4 h-4 accent-red-700"> Cesti Natalizi Attivi
+          </label>
+        </div>
+      </div>
+
+      <!-- Chiusura Ferie / Festività Programmata -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 space-y-3 border-l-4 border-l-red-600">
+        <h2 class="font-bold text-base"><i class="fa-solid fa-calendar-xmark text-red-600 mr-1.5"></i>Chiusura Ferie / Festività</h2>
+        <p class="text-xs text-stone-500">Inserisci le date di chiusura nel formato <b>AAAA-MM-GG</b> separate da virgola (es. <code>2026-12-25, 2026-12-26, 2027-01-01</code>). Verranno bloccate nel calendario ritiro.</p>
+        <div>
+          <label class="text-xs font-bold text-stone-500">Date di chiusura (AAAA-MM-GG)</label>
+          <input id="setChiusuraDate" type="text" placeholder="Es. 2026-12-25, 2026-12-26" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-stone-500">Avviso Chiusura / Festività (opzionale)</label>
+          <input id="setChiusuraMsg" type="text" placeholder="Es. Chiusi il 25 e 26 Dicembre. Riapriamo il 27!" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
         </div>
       </div>
 
@@ -307,10 +392,11 @@
 
   <script>
     let db = null;
-    let storeData = { categorie: {}, prodotti: {}, impostazioni: {} };
+    let storeData = { categorie: {}, prodotti: {}, impostazioni: {}, ordini: {} };
     let currentBase64Img = "";
     let selectedNewCatIcon = "fa-basket-shopping";
     let editingIconCatId = null;
+    let knownOrderCount = null;
 
     const AVAILABLE_ICONS = [
       { id: "fa-bacon", label: "Salumi" },
@@ -330,6 +416,10 @@
       { id: "fa-utensils", label: "Gastronomia" },
       { id: "fa-basket-shopping", label: "Spesa" }
     ];
+
+    function getClientBaseUrl() {
+      return window.location.href.replace(/admin\.html.*$/, 'index.html');
+    }
 
     window.onload = () => {
       renderNewCatIconPicker();
@@ -357,6 +447,23 @@
       localStorage.setItem('mt_spesa_apikey', apiKey);
       localStorage.setItem('mt_spesa_dburl', databaseURL);
       initFirebase(apiKey, databaseURL, false, pin);
+    }
+
+    function playNotificationBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.4);
+      } catch (e) {}
     }
 
     function initFirebase(apiKey, databaseURL, autoLogin, enteredPin = "1234") {
@@ -390,10 +497,18 @@
         }
 
         db.ref('negozio_spesa').on('value', s => {
-          storeData = s.val() || { categorie: {}, prodotti: {}, impostazioni: {} };
+          storeData = s.val() || { categorie: {}, prodotti: {}, impostazioni: {}, ordini: {} };
           if (!storeData.categorie) storeData.categorie = {};
           if (!storeData.prodotti) storeData.prodotti = {};
           if (!storeData.impostazioni) storeData.impostazioni = {};
+          if (!storeData.ordini) storeData.ordini = {};
+
+          const currentOrdersCount = Object.keys(storeData.ordini).length;
+          if (knownOrderCount !== null && currentOrdersCount > knownOrderCount) {
+            playNotificationBeep();
+          }
+          knownOrderCount = currentOrdersCount;
+
           refreshUI();
         });
       }).catch(err => {
@@ -415,7 +530,7 @@
     }
 
     function switchTab(tab) {
-      ['prodotti', 'categorie', 'impostazioni'].forEach(t => {
+      ['ordini', 'prodotti', 'categorie', 'impostazioni'].forEach(t => {
         document.getElementById('sec-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tab-' + t);
         btn.classList.toggle('border-[#222834]', t === tab);
@@ -426,21 +541,38 @@
     }
 
     function refreshUI() {
+      renderOrders();
       renderCategories();
       renderProducts();
+
       const imp = storeData.impostazioni;
       const paniniOn = imp.paniniAttivo !== false;
+      const cestiOn = imp.cestiAttivo !== false;
 
+      // Panini quick button
       const qBtn = document.getElementById('quickPaniniToggleBtn');
       const qSub = document.getElementById('quickPaniniSub');
       if (paniniOn) {
-        qBtn.textContent = "Disponibili (Spegni)";
-        qBtn.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold transition shrink-0 bg-emerald-100 text-emerald-800 hover:bg-emerald-200";
-        qSub.textContent = "I clienti possono ordinarli ora";
+        qBtn.textContent = "Attivi";
+        qBtn.className = "px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition shrink-0 bg-emerald-100 text-emerald-800";
+        qSub.textContent = "Ordinabili ora";
       } else {
-        qBtn.textContent = "Terminati (Riattiva)";
-        qBtn.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold transition shrink-0 bg-red-100 text-red-700 hover:bg-red-200";
-        qSub.textContent = "Bloccati sul sito (Terminati per oggi)";
+        qBtn.textContent = "Terminati";
+        qBtn.className = "px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition shrink-0 bg-red-100 text-red-700";
+        qSub.textContent = "Bloccati oggi";
+      }
+
+      // Cesti quick button
+      const cBtn = document.getElementById('quickCestiToggleBtn');
+      const cSub = document.getElementById('quickCestiSub');
+      if (cestiOn) {
+        cBtn.textContent = "Attivi";
+        cBtn.className = "px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition shrink-0 bg-emerald-100 text-emerald-800";
+        cSub.textContent = "Visibili in Home";
+      } else {
+        cBtn.textContent = "Nascosti";
+        cBtn.className = "px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition shrink-0 bg-stone-200 text-stone-600";
+        cSub.textContent = "Spenti sul sito";
       }
 
       document.getElementById('setTema').value = imp.tema || "standard";
@@ -449,7 +581,10 @@
       document.getElementById('setOrari').value = imp.orari || "Lun-Sab: 08:00 - 13:30 / 16:30 - 20:30";
       document.getElementById('setPin').value = imp.pin || "1234";
       document.getElementById('setPaniniAttivo').checked = paniniOn;
+      document.getElementById('setCestiAttivo').checked = cestiOn;
       document.getElementById('setPaniniTipiPane').value = imp.paniniTipiPane || "Ciabatta, Panino Morbido";
+      document.getElementById('setChiusuraDate').value = imp.chiusuraDate || "";
+      document.getElementById('setChiusuraMsg').value = imp.chiusuraMsg || "";
 
       const catEntries = Object.entries(storeData.categorie);
       const salumiDefault = imp.paniniCatSalumi || (catEntries.find(([_, c]) => c.nome.toLowerCase().includes('salum'))?.[0] || "");
@@ -463,7 +598,120 @@
       db.ref('negozio_spesa/impostazioni/paniniAttivo').set(!curr);
     }
 
-    // --- GESTIONE ICONE & CATEGORIE ---
+    function toggleCestiQuick() {
+      const curr = storeData.impostazioni.cestiAttivo !== false;
+      db.ref('negozio_spesa/impostazioni/cestiAttivo').set(!curr);
+    }
+
+    // --- MONITOR ORDINI PC CASSA ---
+    function renderOrders() {
+      const container = document.getElementById('ordersListContainer');
+      const filter = document.getElementById('filterOrderStatus').value;
+      const allOrders = Object.entries(storeData.ordini).sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0));
+
+      const activeCount = allOrders.filter(([_, o]) => o.stato !== 'ritirato').length;
+      const badge = document.getElementById('pendingOrdersBadge');
+      badge.textContent = activeCount;
+      badge.classList.toggle('hidden', activeCount === 0);
+
+      const filtered = allOrders.filter(([_, o]) => {
+        if (filter === 'ATTIVI') return o.stato !== 'ritirato';
+        if (filter === 'ritirato') return o.stato === 'ritirato';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="text-center text-xs text-stone-400 py-10">Nessun ordine in questa vista.</p>';
+        return;
+      }
+
+      container.innerHTML = "";
+      filtered.forEach(([id, o]) => {
+        const timeStr = o.timestamp ? new Date(o.timestamp).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
+        const dateStr = o.timestamp ? new Date(o.timestamp).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) : '';
+
+        let statusBadge = `<span class="bg-amber-100 text-amber-900 text-[11px] font-extrabold px-2.5 py-1 rounded-full">Da preparare</span>`;
+        let borderClass = "border-l-4 border-l-amber-500";
+        if (o.stato === 'pronto') {
+          statusBadge = `<span class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2.5 py-1 rounded-full">Pronto per ritiro</span>`;
+          borderClass = "border-l-4 border-l-emerald-600";
+        } else if (o.stato === 'ritirato') {
+          statusBadge = `<span class="bg-stone-200 text-stone-600 text-[11px] font-bold px-2.5 py-1 rounded-full">Ritirato</span>`;
+          borderClass = "border-l-4 border-l-stone-300 opacity-70";
+        }
+
+        const itemsHtml = (o.items || []).map(it =>
+          `<li class="text-xs py-1 flex justify-between border-b border-stone-100 last:border-0">
+            <span><b class="text-[#222834]">${it.qty}</b> — ${it.nome} <span class="text-stone-400">(${it.cat})</span></span>
+            ${it.prezzo ? `<span class="font-bold text-stone-600">€ ${it.prezzo}</span>` : ''}
+          </li>`
+        ).join('');
+
+        container.innerHTML += `
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/80 ${borderClass} space-y-3">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-extrabold text-base text-[#222834]">${o.cliente}</h3>
+                  ${statusBadge}
+                </div>
+                <p class="text-xs text-stone-500 mt-0.5">
+                  <i class="fa-regular fa-clock mr-1"></i>Ritiro: <b class="text-[#222834]">${o.ritiro}</b> • Inviato il ${dateStr} alle ${timeStr}
+                </p>
+              </div>
+              <button onclick="deleteOrder('${id}')" title="Elimina ordine" class="text-stone-400 hover:text-red-600 p-1 text-xs">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+
+            <ul class="bg-[#FAF8F4] rounded-xl p-3 border border-stone-200/60">
+              ${itemsHtml}
+            </ul>
+
+            ${o.note ? `<p class="text-xs bg-amber-50 text-amber-950 p-2.5 rounded-xl border border-amber-200/60"><b>Note:</b> ${o.note}</p>` : ''}
+
+            <div class="flex gap-2 pt-1">
+              <button onclick="setOrderStatus('${id}', 'nuovo')" class="flex-1 py-2 rounded-xl text-xs font-bold border ${o.stato === 'nuovo' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-stone-600 border-stone-200'}">
+                Da preparare
+              </button>
+              <button onclick="setOrderStatus('${id}', 'pronto')" class="flex-1 py-2 rounded-xl text-xs font-bold border ${o.stato === 'pronto' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-stone-600 border-stone-200'}">
+                <i class="fa-solid fa-check mr-1"></i> Pronto
+              </button>
+              <button onclick="setOrderStatus('${id}', 'ritirato')" class="flex-1 py-2 rounded-xl text-xs font-bold border ${o.stato === 'ritirato' ? 'bg-[#222834] text-white border-[#222834]' : 'bg-white text-stone-600 border-stone-200'}">
+                Ritirato
+              </button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function setOrderStatus(id, stato) {
+      db.ref('negozio_spesa/ordini/' + id + '/stato').set(stato);
+    }
+
+    function deleteOrder(id) {
+      if (!confirm("Eliminare questo ordine dallo storico?")) return;
+      db.ref('negozio_spesa/ordini/' + id).remove();
+    }
+
+    function clearCompletedOrders() {
+      if (!confirm("Rimuovere tutti gli ordini già segnati come 'Ritirato'?")) return;
+      const updates = {};
+      Object.entries(storeData.ordini).forEach(([id, o]) => {
+        if (o.stato === 'ritirato') updates[id] = null;
+      });
+      db.ref('negozio_spesa/ordini').update(updates);
+    }
+
+    // --- GESTIONE ICONE, CATEGORIE & DEEP LINK ---
+    function copyDeepLink(queryParam, label) {
+      const url = `${getClientBaseUrl()}?${queryParam}`;
+      navigator.clipboard.writeText(url).then(() => {
+        alert(`Link diretto copiato per "${label}"!\n\n${url}\n\nOra puoi incollarlo sullo Stato WhatsApp o Instagram.`);
+      });
+    }
+
     function renderNewCatIconPicker() {
       const box = document.getElementById('newCatIconPicker');
       box.innerHTML = AVAILABLE_ICONS.map(ic => `
@@ -603,7 +851,10 @@
                 </span>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="copyDeepLink('cat=${id}', '${c.nome.replace(/'/g, "\\'")}')" title="Copia link diretto reparto" class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 text-xs">
+                <i class="fa-solid fa-link"></i>
+              </button>
               <button onclick="toggleCategory('${id}')" title="Mostra/Nascondi" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold ${c.attiva ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-600'}">
                 <i class="fa-solid ${c.attiva ? 'fa-eye' : 'fa-eye-slash'}"></i>
               </button>
@@ -649,7 +900,7 @@
       currentBase64Img = "";
       document.getElementById('prodFotoInput').value = "";
       document.getElementById('fotoPreviewWrap').classList.add('hidden');
-      document.getElementById('fotoLabel').textContent = "Scatta / Scegli";
+      document.getElementById('fotoLabel').textContent = "Scatta";
     }
 
     function startVoiceProduct() {
@@ -686,15 +937,17 @@
       recognition.start();
     }
 
-    // --- PRODOTTI ---
+    // --- PRODOTTI & CONDIVISIONE PROMO ---
     function saveProduct() {
       const id = document.getElementById('editProdId').value || ('prod_' + Date.now());
       const nome = document.getElementById('prodNome').value.trim();
       const catId = document.getElementById('prodCat').value;
       const tipo = document.getElementById('prodTipo').value;
       const prezzo = document.getElementById('prodPrezzo').value.trim();
+      const prezzoBarrato = document.getElementById('prodPrezzoBarrato').value.trim();
       const note = document.getElementById('prodNote').value.trim();
       const perPanino = document.getElementById('prodPerPanino').checked;
+      const inOfferta = document.getElementById('prodInOfferta').checked;
 
       if (!nome || !catId) {
         alert("Inserisci almeno il nome del prodotto e la categoria.");
@@ -707,8 +960,10 @@
         catId,
         tipo,
         prezzo,
+        prezzoBarrato,
         note,
         perPanino,
+        inOfferta,
         foto: currentBase64Img,
         disponibile: existing ? existing.disponibile : true
       };
@@ -725,8 +980,10 @@
       document.getElementById('prodCat').value = p.catId;
       document.getElementById('prodTipo').value = p.tipo || 'peso';
       document.getElementById('prodPrezzo').value = p.prezzo || '';
+      document.getElementById('prodPrezzoBarrato').value = p.prezzoBarrato || '';
       document.getElementById('prodNote').value = p.note || '';
       document.getElementById('prodPerPanino').checked = !!p.perPanino;
+      document.getElementById('prodInOfferta').checked = !!p.inOfferta;
       currentBase64Img = p.foto || '';
       if (currentBase64Img) {
         document.getElementById('fotoPreview').src = currentBase64Img;
@@ -744,8 +1001,10 @@
       document.getElementById('editProdId').value = "";
       document.getElementById('prodNome').value = "";
       document.getElementById('prodPrezzo').value = "";
+      document.getElementById('prodPrezzoBarrato').value = "";
       document.getElementById('prodNote').value = "";
       document.getElementById('prodPerPanino').checked = false;
+      document.getElementById('prodInOfferta').checked = false;
       document.getElementById('formProdTitle').textContent = "Nuovo Prodotto";
       document.getElementById('cancelEditBtn').classList.add('hidden');
       clearImage();
@@ -759,6 +1018,22 @@
     function togglePaninoFlag(id) {
       const curr = !!storeData.prodotti[id].perPanino;
       db.ref('negozio_spesa/prodotti/' + id + '/perPanino').set(!curr);
+    }
+
+    function shareProductPromo(id) {
+      const p = storeData.prodotti[id];
+      if (!p) return;
+      const link = `${getClientBaseUrl()}?cat=${p.catId}`;
+      let msg = `🔥 *MARKET TROIANO - VIA GARGANO 148*\n`;
+      msg += `✨ *${p.nome}*\n`;
+      if (p.note) msg += `${p.note}\n`;
+      if (p.prezzo) {
+        msg += p.prezzoBarrato
+          ? `💥 In offerta a *€ ${p.prezzo}* (anziché € ${p.prezzoBarrato})\n`
+          : `🏷️ Prezzo: *€ ${p.prezzo}*\n`;
+      }
+      msg += `\n📲 Prenotalo subito senza fare fila:\n${link}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
     function deleteProduct(id) {
@@ -790,15 +1065,16 @@
 
       entries.forEach(([id, p]) => {
         const catName = storeData.categorie[p.catId] ? storeData.categorie[p.catId].nome : "Senza categoria";
-        const priceBadge = p.prezzo ? `<span class="font-bold text-emerald-700">€ ${p.prezzo}</span>` : `<span class="text-stone-400 italic">Prezzo in negozio</span>`;
+        const offerBadge = p.inOfferta ? `<span class="bg-red-100 text-red-700 text-[9px] font-extrabold px-1.5 py-0.5 rounded ml-1">OFFERTA</span>` : '';
+        const priceBadge = p.prezzo ? `<span class="font-bold text-emerald-700">€ ${p.prezzo}</span>` : `<span class="text-stone-400 italic">A peso</span>`;
         const imgHtml = p.foto
-          ? `<img src="${p.foto}" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-stone-200">`
-          : `<div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/60 flex items-center justify-center shrink-0 font-bold text-sm">${p.nome.substring(0,2).toUpperCase()}</div>`;
+          ? `<img src="${p.foto}" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-stone-200">`
+          : `<div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/60 flex items-center justify-center shrink-0 font-bold text-xs">${p.nome.substring(0,2).toUpperCase()}</div>`;
 
         const showPaninoToggle = p.perPanino || p.catId === catSalumi || p.catId === catFormaggi;
         const paninoBtnHtml = showPaninoToggle
-          ? `<button onclick="togglePaninoFlag('${id}')" title="Attiva/Disattiva nei Panini Farciti" class="px-2 py-1.5 rounded-lg text-[10px] font-bold ${p.perPanino ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-stone-100 text-stone-400'}">
-               <i class="fa-solid fa-burger"></i> ${p.perPanino ? 'Sì' : 'No'}
+          ? `<button onclick="togglePaninoFlag('${id}')" title="Attiva/Disattiva nei Panini Farciti" class="px-1.5 py-1.5 rounded-lg text-[10px] font-bold ${p.perPanino ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-stone-100 text-stone-400'}">
+               <i class="fa-solid fa-burger"></i>
              </button>`
           : '';
 
@@ -807,13 +1083,16 @@
             <div class="flex items-center gap-2.5 min-w-0">
               ${imgHtml}
               <div class="min-w-0">
-                <p class="font-bold text-sm truncate ${p.disponibile ? 'text-[#222834]' : 'text-stone-400 line-through'}">${p.nome}</p>
+                <p class="font-bold text-sm truncate ${p.disponibile ? 'text-[#222834]' : 'text-stone-400 line-through'}">${p.nome}${offerBadge}</p>
                 <p class="text-[11px] text-stone-500 truncate">${catName} • ${priceBadge}</p>
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               ${paninoBtnHtml}
-              <button onclick="toggleAvailable('${id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${p.disponibile ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+              <button onclick="shareProductPromo('${id}')" title="Condividi promo su WhatsApp" class="p-2 rounded-lg bg-green-50 text-green-700 text-xs">
+                <i class="fa-brands fa-whatsapp"></i>
+              </button>
+              <button onclick="toggleAvailable('${id}')" class="px-2 py-1.5 rounded-lg text-[11px] font-bold ${p.disponibile ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
                 ${p.disponibile ? 'Disp.' : 'Finito'}
               </button>
               <button onclick="editProduct('${id}')" class="p-2 rounded-lg bg-blue-50 text-blue-600 text-xs">
@@ -837,19 +1116,23 @@
           Categoria: "Banco Salumi",
           Tipo_Quantita: "peso",
           Prezzo: "",
+          Prezzo_Barrato: "",
           Note: "Dolce 24 mesi",
           Disponibile: "SI",
-          Panino: "SI"
+          Panino: "SI",
+          Offerta: "NO"
         },
         {
           ID: "",
-          Nome: "Ricotta Fresca Vaccina",
-          Categoria: "Formaggi",
-          Tipo_Quantita: "peso",
-          Prezzo: "",
-          Note: "Fresca di giornata",
+          Nome: "Panettone Artigianale 1Kg",
+          Categoria: "Speciali & Offerte",
+          Tipo_Quantita: "pezzi",
+          Prezzo: "14,90",
+          Prezzo_Barrato: "18,90",
+          Note: "Offerta settimana",
           Disponibile: "SI",
-          Panino: "NO"
+          Panino: "NO",
+          Offerta: "SI"
         }
       ];
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -863,7 +1146,7 @@
         .sort((a, b) => a[1].nome.localeCompare(b[1].nome, 'it', { sensitivity: 'base' }));
 
       if (entries.length === 0) {
-        alert("Non ci sono ancora prodotti da esportare. Scarica prima il 'Modello Vuoto' se vuoi compilarlo da zero.");
+        alert("Non ci sono ancora prodotti da esportare. Scarica prima il 'Modello Vuoto'.");
         return;
       }
 
@@ -873,9 +1156,11 @@
         Categoria: storeData.categorie[p.catId]?.nome || "Senza Categoria",
         Tipo_Quantita: p.tipo || "peso",
         Prezzo: p.prezzo || "",
+        Prezzo_Barrato: p.prezzoBarrato || "",
         Note: p.note || "",
         Disponibile: p.disponibile !== false ? "SI" : "NO",
-        Panino: p.perPanino ? "SI" : "NO"
+        Panino: p.perPanino ? "SI" : "NO",
+        Offerta: p.inOfferta ? "SI" : "NO"
       }));
 
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -938,12 +1223,16 @@
             else if (tipoRaw.includes("liber") || tipoRaw.includes("testo")) tipo = "libero";
 
             const prezzo = String(row.Prezzo || row.prezzo || "").trim();
+            const prezzoBarrato = String(row.Prezzo_Barrato || row.prezzo_barrato || "").trim();
             const note = String(row.Note || row.note || "").trim();
             const dispRaw = String(row.Disponibile || row.disponibile || "SI").trim().toUpperCase();
             const disponibile = !(dispRaw === "NO" || dispRaw === "0" || dispRaw === "FALSE");
 
             const paninoRaw = String(row.Panino || row.panino || "NO").trim().toUpperCase();
             const perPanino = (paninoRaw === "SI" || paninoRaw === "SÌ" || paninoRaw === "1" || paninoRaw === "TRUE");
+
+            const offertaRaw = String(row.Offerta || row.offerta || "NO").trim().toUpperCase();
+            const inOfferta = (offertaRaw === "SI" || offertaRaw === "SÌ" || offertaRaw === "1" || offertaRaw === "TRUE");
 
             const existingId = String(row.ID || row.id || "").trim();
             const prodId = (existingId && storeData.prodotti[existingId]) ? existingId : ('prod_' + Date.now() + '_' + idx);
@@ -954,8 +1243,10 @@
               catId,
               tipo,
               prezzo,
+              prezzoBarrato,
               note,
               perPanino,
+              inOfferta,
               foto: existingFoto,
               disponibile
             };
@@ -987,9 +1278,12 @@
         orari: document.getElementById('setOrari').value.trim(),
         pin: document.getElementById('setPin').value.trim() || "1234",
         paniniAttivo: document.getElementById('setPaniniAttivo').checked,
+        cestiAttivo: document.getElementById('setCestiAttivo').checked,
         paniniCatSalumi: document.getElementById('setPaniniCatSalumi').value,
         paniniCatFormaggi: document.getElementById('setPaniniCatFormaggi').value,
-        paniniTipiPane: document.getElementById('setPaniniTipiPane').value.trim() || "Ciabatta, Panino Morbido"
+        paniniTipiPane: document.getElementById('setPaniniTipiPane').value.trim() || "Ciabatta, Panino Morbido",
+        chiusuraDate: document.getElementById('setChiusuraDate').value.trim(),
+        chiusuraMsg: document.getElementById('setChiusuraMsg').value.trim()
       };
       db.ref('negozio_spesa/impostazioni').set(payload).then(() => alert("Impostazioni salvate!"));
     }
