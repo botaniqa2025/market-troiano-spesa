@@ -22,7 +22,7 @@
 
       <div id="firebaseSetupBox" class="space-y-3 border-t pt-3">
         <p class="text-xs font-semibold text-amber-700 bg-amber-50 p-2 rounded-lg">
-          <i class="fa-solid fa-database mr-1"></i> Inserisci <b>apiKey</b> e <b>databaseURL</b> del nuovo database Firebase (vengono salvati solo su questo dispositivo).
+          <i class="fa-solid fa-database mr-1"></i> Inserisci <b>apiKey</b> e <b>databaseURL</b> di Firebase (salvati solo su questo dispositivo).
         </p>
         <input id="fbApiKey" type="text" placeholder="Firebase apiKey (es. AIzaSy...)" class="w-full border rounded-xl p-2.5 text-sm">
         <input id="fbDbUrl" type="text" placeholder="Firebase databaseURL (https://...)" class="w-full border rounded-xl p-2.5 text-sm">
@@ -65,7 +65,7 @@
         <i class="fa-solid fa-layer-group mr-1"></i> Categorie
       </button>
       <button onclick="switchTab('impostazioni')" id="tab-impostazioni" class="py-3 border-b-2 border-transparent text-slate-500">
-        <i class="fa-solid fa-sliders mr-1"></i> Negozio
+        <i class="fa-solid fa-sliders mr-1"></i> Negozio & Panini
       </button>
     </div>
 
@@ -96,9 +96,9 @@
           <div>
             <label class="text-xs font-semibold text-slate-500">Tipo Quantità</label>
             <select id="prodTipo" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white">
-              <option value="peso">A peso (100g, 200g...)</option>
+              <option value="peso">A peso (50g, 100g, a scelta...)</option>
               <option value="pezzi">A pezzi (1, 2, 3...)</option>
-              <option value="libero">Testo libero (es. panino)</option>
+              <option value="libero">Testo libero (es. nota)</option>
             </select>
           </div>
           <div>
@@ -134,7 +134,7 @@
         </div>
       </div>
 
-      <!-- Filtro e Lista Prodotti -->
+      <!-- Filtro e Lista Prodotti (A-Z) -->
       <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
         <div class="flex flex-col sm:flex-row gap-2 justify-between">
           <input id="searchAdminProd" oninput="renderProducts()" type="text" placeholder="Cerca prodotto..." class="border rounded-xl px-3 py-2 text-sm flex-1">
@@ -146,17 +146,17 @@
       </div>
     </section>
 
-    <!-- SEZIONE 2: CATEGORIE -->
+    <!-- SEZIONE 2: CATEGORIE & ORDINAMENTO -->
     <section id="sec-categorie" class="hidden p-4 space-y-4">
       <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
         <h2 class="font-bold text-base">Aggiungi Categoria</h2>
         <div class="flex gap-2">
-          <input id="newCatName" type="text" placeholder="Es. Banco Salumi, Latticini, Natale 2026..." class="flex-1 border rounded-xl p-2.5 text-sm">
+          <input id="newCatName" type="text" placeholder="Es. Banco Salumi, Formaggi, Panetteria..." class="flex-1 border rounded-xl p-2.5 text-sm">
           <button onclick="addCategory()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 rounded-xl text-sm">
             Aggiungi
           </button>
         </div>
-        <p class="text-xs text-slate-500">Puoi nascondere temporaneamente una categoria (es. "Natale") con l'interruttore senza cancellare i prodotti dentro.</p>
+        <p class="text-xs text-slate-500">Usa le frecce <b>↑ ↓</b> per decidere l'ordine di importanza con cui le categorie appaiono ai clienti nella Home.</p>
       </div>
 
       <div class="bg-white p-4 rounded-2xl shadow-sm">
@@ -164,8 +164,34 @@
       </div>
     </section>
 
-    <!-- SEZIONE 3: IMPOSTAZIONI NEGOZIO & BACKUP -->
+    <!-- SEZIONE 3: IMPOSTAZIONI NEGOZIO & CONFIGURATORE PANINI -->
     <section id="sec-impostazioni" class="hidden p-4 space-y-4">
+      <!-- Configuratore Panini -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3 border-l-4 border-amber-500">
+        <div class="flex justify-between items-center">
+          <h2 class="font-bold text-base"><i class="fa-solid fa-burger text-amber-500 mr-1.5"></i>Crea il tuo Panino (Combo)</h2>
+          <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+            <input id="setPaniniAttivo" type="checkbox" class="w-4 h-4 accent-emerald-600"> Attivo in Home
+          </label>
+        </div>
+        <p class="text-xs text-slate-500">Scegli da quali categorie il cliente pesca i salumi e i formaggi per comporre il panino.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Categoria Salumi per Panini</label>
+            <select id="setPaniniCatSalumi" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white"></select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Categoria Formaggi per Panini</label>
+            <select id="setPaniniCatFormaggi" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white"></select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Tipi di Pane disponibili (separati da virgola)</label>
+          <input id="setPaniniTipiPane" type="text" placeholder="Ciabatta, Panino Morbido" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+        </div>
+      </div>
+
+      <!-- Dati Negozio -->
       <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
         <h2 class="font-bold text-base">Dati Negozio & WhatsApp</h2>
         <div>
@@ -174,7 +200,7 @@
         </div>
         <div>
           <label class="text-xs font-semibold text-slate-500">Avviso in evidenza per i clienti (opzionale)</label>
-          <input id="setAvviso" type="text" placeholder="Es. Oggi mozzarelle fresche appena arrivate! Ritiro fino alle 20:30" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+          <input id="setAvviso" type="text" placeholder="Es. Oggi mozzarelle fresche appena arrivate!" class="w-full border rounded-xl p-2.5 text-sm mt-1">
         </div>
         <div>
           <label class="text-xs font-semibold text-slate-500">Orari Ritiro in Negozio (Via Gargano 148)</label>
@@ -184,8 +210,8 @@
           <label class="text-xs font-semibold text-slate-500">Cambia PIN Admin</label>
           <input id="setPin" type="text" placeholder="1234" class="w-full border rounded-xl p-2.5 text-sm mt-1">
         </div>
-        <button onclick="saveSettings()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
-          Salva Impostazioni
+        <button onclick="saveSettings()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm">
+          Salva Tutte le Impostazioni
         </button>
       </div>
 
@@ -258,10 +284,11 @@
 
         if (!val.categorie) {
           const defaultCats = {
-            cat_1: { nome: "Banco Salumi & Formaggi", attiva: true, ordine: 1 },
-            cat_2: { nome: "Latticini & Freschi", attiva: true, ordine: 2 },
-            cat_3: { nome: "Panetteria & Gastronomia", attiva: true, ordine: 3 },
-            cat_4: { nome: "Speciali Natale & Offerte", attiva: true, ordine: 4 }
+            cat_salumi: { nome: "Banco Salumi", attiva: true, ordine: 1 },
+            cat_formaggi: { nome: "Formaggi", attiva: true, ordine: 2 },
+            cat_panetteria: { nome: "Panetteria", attiva: true, ordine: 3 },
+            cat_freschi: { nome: "Latticini & Freschi", attiva: true, ordine: 4 },
+            cat_offerte: { nome: "Speciali & Offerte", attiva: true, ordine: 5 }
           };
           db.ref('negozio_spesa/categorie').set(defaultCats);
         }
@@ -310,15 +337,47 @@
       document.getElementById('setAvviso').value = imp.avviso || "";
       document.getElementById('setOrari').value = imp.orari || "Lun-Sab: 08:00 - 13:30 / 16:30 - 20:30";
       document.getElementById('setPin').value = imp.pin || "1234";
+      document.getElementById('setPaniniAttivo').checked = imp.paniniAttivo !== false;
+      document.getElementById('setPaniniTipiPane').value = imp.paniniTipiPane || "Ciabatta, Panino Morbido";
+
+      // Seleziona categorie salumi e formaggi di default se non ancora salvate
+      const catEntries = Object.entries(storeData.categorie);
+      const salumiDefault = imp.paniniCatSalumi || (catEntries.find(([_, c]) => c.nome.toLowerCase().includes('salum'))?.[0] || "");
+      const formaggiDefault = imp.paniniCatFormaggi || (catEntries.find(([_, c]) => c.nome.toLowerCase().includes('formagg'))?.[0] || "");
+      document.getElementById('setPaniniCatSalumi').value = salumiDefault;
+      document.getElementById('setPaniniCatFormaggi').value = formaggiDefault;
+    }
+
+    // --- GESTIONE & ORDINAMENTO CATEGORIE ---
+    function getSortedCategories() {
+      return Object.entries(storeData.categorie).sort((a, b) => (a[1].ordine || 999) - (b[1].ordine || 999));
     }
 
     function addCategory() {
       const nome = document.getElementById('newCatName').value.trim();
       if (!nome) return;
       const id = 'cat_' + Date.now();
-      const count = Object.keys(storeData.categorie).length + 1;
-      db.ref('negozio_spesa/categorie/' + id).set({ nome, attiva: true, ordine: count });
+      const cats = getSortedCategories();
+      const maxOrdine = cats.length > 0 ? Math.max(...cats.map(([_, c]) => c.ordine || 0)) : 0;
+      db.ref('negozio_spesa/categorie/' + id).set({ nome, attiva: true, ordine: maxOrdine + 1 });
       document.getElementById('newCatName').value = "";
+    }
+
+    function moveCategory(index, direction) {
+      const cats = getSortedCategories();
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= cats.length) return;
+
+      // Scambia posizione e riassegna ordine pulito 1..N
+      const temp = cats[index];
+      cats[index] = cats[targetIndex];
+      cats[targetIndex] = temp;
+
+      const updates = {};
+      cats.forEach(([id, c], idx) => {
+        updates[id + '/ordine'] = idx + 1;
+      });
+      db.ref('negozio_spesa/categorie').update(updates);
     }
 
     function toggleCategory(id) {
@@ -343,27 +402,44 @@
       const list = document.getElementById('adminCategoriesList');
       const selectProd = document.getElementById('prodCat');
       const filterProd = document.getElementById('filterAdminCat');
+      const selSalumi = document.getElementById('setPaniniCatSalumi');
+      const selFormaggi = document.getElementById('setPaniniCatFormaggi');
       const currentFilter = filterProd.value;
 
       list.innerHTML = "";
       selectProd.innerHTML = "";
       filterProd.innerHTML = '<option value="ALL">Tutte le categorie</option>';
+      selSalumi.innerHTML = '<option value="">-- Nessuna categoria --</option>';
+      selFormaggi.innerHTML = '<option value="">-- Nessuna categoria --</option>';
 
-      const cats = Object.entries(storeData.categorie).sort((a, b) => (a[1].ordine || 0) - (b[1].ordine || 0));
+      const cats = getSortedCategories();
 
-      cats.forEach(([id, c]) => {
-        selectProd.innerHTML += `<option value="${id}">${c.nome}</option>`;
-        filterProd.innerHTML += `<option value="${id}">${c.nome}</option>`;
+      cats.forEach(([id, c], idx) => {
+        const opt = `<option value="${id}">${c.nome}</option>`;
+        selectProd.innerHTML += opt;
+        filterProd.innerHTML += opt;
+        selSalumi.innerHTML += opt;
+        selFormaggi.innerHTML += opt;
 
         list.innerHTML += `
           <div class="py-3 flex items-center justify-between gap-2">
-            <div>
-              <span class="font-semibold text-sm ${c.attiva ? 'text-slate-800' : 'text-slate-400 line-through'}">${c.nome}</span>
-              <span class="ml-2 text-[10px] px-2 py-0.5 rounded-full ${c.attiva ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
-                ${c.attiva ? 'Visibile' : 'Nascosta'}
-              </span>
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="flex flex-col gap-0.5 shrink-0">
+                <button onclick="moveCategory(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-[10px]">
+                  <i class="fa-solid fa-chevron-up"></i>
+                </button>
+                <button onclick="moveCategory(${idx}, 1)" ${idx === cats.length - 1 ? 'disabled' : ''} class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-[10px]">
+                  <i class="fa-solid fa-chevron-down"></i>
+                </button>
+              </div>
+              <div class="truncate">
+                <span class="font-semibold text-sm ${c.attiva ? 'text-slate-800' : 'text-slate-400 line-through'}">${idx + 1}. ${c.nome}</span>
+                <span class="ml-1.5 text-[10px] px-2 py-0.5 rounded-full ${c.attiva ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                  ${c.attiva ? 'Visibile' : 'Nascosta'}
+                </span>
+              </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 shrink-0">
               <button onclick="toggleCategory('${id}')" title="Mostra/Nascondi" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold ${c.attiva ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
                 <i class="fa-solid ${c.attiva ? 'fa-eye' : 'fa-eye-slash'}"></i>
               </button>
@@ -380,6 +456,7 @@
       filterProd.value = currentFilter;
     }
 
+    // --- FOTO & VOCE ---
     function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -445,6 +522,7 @@
       recognition.start();
     }
 
+    // --- PRODOTTI (ORDINATI A-Z) ---
     function saveProduct() {
       const id = document.getElementById('editProdId').value || ('prod_' + Date.now());
       const nome = document.getElementById('prodNome').value.trim();
@@ -521,11 +599,13 @@
       const catFilter = document.getElementById('filterAdminCat').value;
 
       list.innerHTML = "";
-      const entries = Object.entries(storeData.prodotti).filter(([id, p]) => {
-        const matchText = p.nome.toLowerCase().includes(q) || (p.note && p.note.toLowerCase().includes(q));
-        const matchCat = catFilter === "ALL" || p.catId === catFilter;
-        return matchText && matchCat;
-      });
+      const entries = Object.entries(storeData.prodotti)
+        .filter(([id, p]) => {
+          const matchText = p.nome.toLowerCase().includes(q) || (p.note && p.note.toLowerCase().includes(q));
+          const matchCat = catFilter === "ALL" || p.catId === catFilter;
+          return matchText && matchCat;
+        })
+        .sort((a, b) => a[1].nome.localeCompare(b[1].nome, 'it', { sensitivity: 'base' }));
 
       if (entries.length === 0) {
         list.innerHTML = '<p class="text-center text-xs text-slate-400 py-6">Nessun prodotto trovato.</p>';
@@ -569,7 +649,11 @@
         whatsapp: document.getElementById('setWhatsapp').value.trim(),
         avviso: document.getElementById('setAvviso').value.trim(),
         orari: document.getElementById('setOrari').value.trim(),
-        pin: document.getElementById('setPin').value.trim() || "1234"
+        pin: document.getElementById('setPin').value.trim() || "1234",
+        paniniAttivo: document.getElementById('setPaniniAttivo').checked,
+        paniniCatSalumi: document.getElementById('setPaniniCatSalumi').value,
+        paniniCatFormaggi: document.getElementById('setPaniniCatFormaggi').value,
+        paniniTipiPane: document.getElementById('setPaniniTipiPane').value.trim() || "Ciabatta, Panino Morbido"
       };
       db.ref('negozio_spesa/impostazioni').set(payload).then(() => alert("Impostazioni salvate!"));
     }
