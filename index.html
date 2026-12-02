@@ -468,7 +468,7 @@
       inp.value = val;
     }
 
-    // --- CONFIGURATORE PANINI ---
+    // --- CONFIGURATORE PANINI (SOLO PRODOTTI CON perPanino = true) ---
     function openPaninoModal() {
       paninoQtyTemp = 1;
       document.getElementById('paninoModalQty').textContent = "1";
@@ -484,7 +484,7 @@
       const salumeSel = document.getElementById('paninoSalumeSelect');
       const catSalumiId = storeData.impostazioni.paniniCatSalumi;
       const salumi = Object.values(storeData.prodotti)
-        .filter(p => p.catId === catSalumiId && p.disponibile)
+        .filter(p => p.catId === catSalumiId && p.disponibile && p.perPanino)
         .sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
       salumeSel.innerHTML = `<option value="NO">-- Nessun salume --</option>` +
         salumi.map(s => `<option value="${s.nome}">${s.nome}</option>`).join('');
@@ -492,7 +492,7 @@
       const formaggioSel = document.getElementById('paninoFormaggioSelect');
       const catFormaggiId = storeData.impostazioni.paniniCatFormaggi;
       const formaggi = Object.values(storeData.prodotti)
-        .filter(p => p.catId === catFormaggiId && p.disponibile)
+        .filter(p => p.catId === catFormaggiId && p.disponibile && p.perPanino)
         .sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
       formaggioSel.innerHTML = `<option value="NO">-- Nessun formaggio --</option>` +
         formaggi.map(f => `<option value="${f.nome}">${f.nome}</option>`).join('');
