@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Market Troiano - Ordina & Ritira</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 pb-28">
+
+  <!-- HEADER -->
+  <header class="bg-emerald-700 text-white pt-5 pb-4 px-4 shadow-md sticky top-0 z-30">
+    <div class="max-w-2xl mx-auto flex justify-between items-center">
+      <div>
+        <h1 class="text-xl font-extrabold tracking-tight">MARKET TROIANO</h1>
+        <p class="text-xs text-emerald-200"><i class="fa-solid fa-location-dot mr-1"></i> Via Gargano 148, Manfredonia</p>
+      </div>
+      <span class="bg-emerald-800 text-emerald-100 text-[11px] font-bold px-3 py-1 rounded-full">
+        Ordina & Ritira
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-2xl mx-auto p-4 space-y-4">
+    <!-- Banner Avviso Dinamico -->
+    <div id="avvisoBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-2xl text-xs font-medium flex items-start gap-2.5">
+      <i class="fa-solid fa-bullhorn text-amber-600 mt-0.5"></i>
+      <span id="avvisoText"></span>
+    </div>
+
+    <!-- Barra di Ricerca -->
+    <div class="relative">
+      <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+      <input id="searchClient" oninput="renderClientCatalog()" type="text" placeholder="Cerca salumi, latticini, offerte..." class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm shadow-sm focus:outline-none focus:border-emerald-500">
+    </div>
+
+    <!-- Pillole Categorie -->
+    <div id="clientCategoriesBar" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+
+    <!-- Griglia Prodotti -->
+    <div id="clientProductsGrid" class="space-y-3">
+      <p class="text-center text-sm text-slate-400 py-10">Caricamento banco e offerte...</p>
+    </div>
+
+    <!-- Box Lista Libera -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+      <h3 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-pen-to-square text-emerald-600 mr-1.5"></i>Cerchi altro dagli scaffali?</h3>
+      <p class="text-xs text-slate-500">Scrivi qui eventuali altri prodotti da aggiungere al sacchetto (es. 1 pacco di pasta, 1 latte, ecc.).</p>
+      <div class="flex gap-2">
+        <input id="extraItemInput" type="text" placeholder="Es. 2 pacchi rigatoni Barilla..." class="flex-1 border rounded-xl px-3 py-2 text-sm">
+        <button onclick="addExtraItem()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 rounded-xl text-xs">
+          Aggiungi
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- BARRA CARRELLO FISSA IN BASSO -->
+  <div id="cartBar" class="hidden fixed bottom-0 inset-x-0 bg-white border-t shadow-2xl p-3 z-40">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
+      <div>
+        <p class="text-xs text-slate-500">La tua lista spesa</p>
+        <p class="font-extrabold text-base text-emerald-700"><span id="cartCount">0</span> articoli selezionati</p>
+      </div>
+      <button onclick="openCheckoutModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-xl text-sm shadow flex items-center gap-2">
+        <span>Vedi & Invia</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODALE RIEPILOGO & INVIO WHATSAPP -->
+  <div id="checkoutModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h2 class="font-extrabold text-lg">Riepilogo Ordine</h2>
+        <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div id="cartItemsList" class="divide-y max-h-60 overflow-y-auto"></div>
+
+      <div class="bg-slate-50 p-3 rounded-xl text-xs text-slate-600">
+        <i class="fa-solid fa-scale-balanced text-emerald-600 mr-1"></i>
+        <b>Nota:</b> I prodotti del banco e i freschi vengono pesati al momento. Il totale esatto ti verrà confermato su WhatsApp e pagherai direttamente al ritiro in negozio.
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-slate-600">Il tuo Nome *</label>
+          <input id="clientName" type="text" placeholder="Es. Maria Rossi" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600">Quando passi a ritirare? *</label>
+          <select id="pickupTime" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white">
+            <option value="Appena pronto (entro 30/45 min)">Appena pronto (entro 30/45 min)</option>
+            <option value="Stamattina (entro le 13:30)">Stamattina (entro le 13:30)</option>
+            <option value="Oggi pomeriggio (17:00 - 20:30)">Oggi pomeriggio (17:00 - 20:30)</option>
+            <option value="Domani mattina">Domani mattina</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600">Note per il banco (opzionale)</label>
+          <input id="orderNotes" type="text" placeholder="Es. Prosciutto tagliato sottile, pane ben cotto..." class="w-full border rounded-xl p-2.5 text-sm mt-1">
+        </div>
+      </div>
+
+      <button onclick="sendWhatsAppOrder()" class="w-full bg-green-600 hover:bg-green-700 text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-lg flex items-center justify-center gap-2">
+        <i class="fa-brands fa-whatsapp text-xl"></i> Invia Ordine su WhatsApp
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const k1 = "AIzaSyD7tbq-YYuHpXv";
+    const k2 = "yvCggE-ZJpoyTXNjTxxk";
+
+    const FIREBASE_CONFIG = {
+      apiKey: k1 + k2,
+      databaseURL: "https://mt-spesa-store-default-rtdb.europe-west1.firebasedatabase.app"
+    };
+
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const db = firebase.database();
+
+    let storeData = { categorie: {}, prodotti: {}, impostazioni: {} };
+    let selectedCat = "ALL";
+    let cart = [];
+
+    db.ref('negozio_spesa').on('value', snap => {
+      storeData = snap.val() || { categorie: {}, prodotti: {}, impostazioni: {} };
+      if (!storeData.categorie) storeData.categorie = {};
+      if (!storeData.prodotti) storeData.prodotti = {};
+      if (!storeData.impostazioni) storeData.impostazioni = {};
+
+      if (storeData.impostazioni.avviso) {
+        document.getElementById('avvisoText').textContent = storeData.impostazioni.avviso;
+        document.getElementById('avvisoBanner').classList.remove('hidden');
+      } else {
+        document.getElementById('avvisoBanner').classList.add('hidden');
+      }
+
+      renderClientCategories();
+      renderClientCatalog();
+    });
+
+    function renderClientCategories() {
+      const bar = document.getElementById('clientCategoriesBar');
+      const activeCats = Object.entries(storeData.categorie)
+        .filter(([id, c]) => c.attiva)
+        .sort((a, b) => (a[1].ordine || 0) - (b[1].ordine || 0));
+
+      let html = `<button onclick="selectCategory('ALL')" class="px-4 py-2 rounded-full text-xs font-bold shrink-0 transition ${selectedCat === 'ALL' ? 'bg-emerald-600 text-white shadow' : 'bg-white text-slate-600 border'}">Tutti</button>`;
+      activeCats.forEach(([id, c]) => {
+        html += `<button onclick="selectCategory('${id}')" class="px-4 py-2 rounded-full text-xs font-bold shrink-0 transition ${selectedCat === id ? 'bg-emerald-600 text-white shadow' : 'bg-white text-slate-600 border'}">${c.nome}</button>`;
+      });
+      bar.innerHTML = html;
+    }
+
+    function selectCategory(id) {
+      selectedCat = id;
+      renderClientCategories();
+      renderClientCatalog();
+    }
+
+    function renderClientCatalog() {
+      const grid = document.getElementById('clientProductsGrid');
+      const q = document.getElementById('searchClient').value.toLowerCase();
+
+      const validCatIds = new Set(
+        Object.entries(storeData.categorie).filter(([_, c]) => c.attiva).map(([id]) => id)
+      );
+
+      const items = Object.entries(storeData.prodotti).filter(([id, p]) => {
+        if (!validCatIds.has(p.catId)) return false;
+        if (selectedCat !== "ALL" && p.catId !== selectedCat) return false;
+        return p.nome.toLowerCase().includes(q) || (p.note && p.note.toLowerCase().includes(q));
+      });
+
+      if (items.length === 0) {
+        grid.innerHTML = '<p class="text-center text-xs text-slate-400 py-8">Nessun prodotto in questa sezione.</p>';
+        return;
+      }
+
+      grid.innerHTML = "";
+      items.forEach(([id, p]) => {
+        const catName = storeData.categorie[p.catId]?.nome || "";
+        const imgHtml = p.foto
+          ? `<img src="${p.foto}" class="w-20 h-20 rounded-xl object-cover shrink-0 border">`
+          : `<div class="w-20 h-20 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 font-extrabold text-lg">${p.nome.substring(0,2).toUpperCase()}</div>`;
+
+        let selectorHtml = "";
+        if (!p.disponibile) {
+          selectorHtml = `<span class="inline-block bg-red-100 text-red-700 text-xs font-bold px-3 py-1 rounded-lg">Terminato per oggi</span>`;
+        } else if (p.tipo === 'peso') {
+          selectorHtml = `
+            <div class="flex items-center gap-1.5 mt-2">
+              <select id="qty_${id}" class="border rounded-lg px-2 py-1.5 text-xs bg-slate-50 font-semibold">
+                <option value="100g">100g</option>
+                <option value="150g">150g</option>
+                <option value="200g" selected>200g</option>
+                <option value="300g">300g</option>
+                <option value="500g">500g</option>
+                <option value="1 Kg">1 Kg</option>
+              </select>
+              <button onclick="addProductToCart('${id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                + Aggiungi
+              </button>
+            </div>`;
+        } else if (p.tipo === 'libero') {
+          selectorHtml = `
+            <div class="flex items-center gap-1.5 mt-2">
+              <input id="qty_${id}" type="text" placeholder="Es. 2 panini con..." class="border rounded-lg px-2 py-1.5 text-xs flex-1 min-w-0">
+              <button onclick="addProductToCart('${id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">
+                + Aggiungi
+              </button>
+            </div>`;
+        } else {
+          selectorHtml = `
+            <div class="flex items-center gap-1.5 mt-2">
+              <select id="qty_${id}" class="border rounded-lg px-2 py-1.5 text-xs bg-slate-50 font-semibold">
+                <option value="1 pz">1 pz</option>
+                <option value="2 pz">2 pz</option>
+                <option value="3 pz">3 pz</option>
+                <option value="4 pz">4 pz</option>
+                <option value="6 pz">6 pz</option>
+              </select>
+              <button onclick="addProductToCart('${id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                + Aggiungi
+              </button>
+            </div>`;
+        }
+
+        grid.innerHTML += `
+          <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex gap-3.5 items-center ${!p.disponibile ? 'opacity-60' : ''}">
+            ${imgHtml}
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-start gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">${catName}</span>
+                ${p.prezzo ? `<span class="font-extrabold text-sm text-slate-900">€ ${p.prezzo}</span>` : `<span class="text-[11px] text-slate-400">A peso / in negozio</span>`}
+              </div>
+              <h3 class="font-bold text-sm text-slate-800 leading-snug">${p.nome}</h3>
+              ${p.note ? `<p class="text-xs text-slate-500 mt-0.5 line-clamp-2">${p.note}</p>` : ''}
+              ${selectorHtml}
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function addProductToCart(id) {
+      const p = storeData.prodotti[id];
+      const qtyEl = document.getElementById('qty_' + id);
+      const qty = qtyEl ? qtyEl.value.trim() : "1 pz";
+      if (!qty) {
+        alert("Specifica come lo desideri prima di aggiungere.");
+        return;
+      }
+      cart.push({
+        nome: p.nome,
+        qty,
+        cat: storeData.categorie[p.catId]?.nome || "Reparto",
+        prezzo: p.prezzo || ""
+      });
+      if (p.tipo === 'libero' && qtyEl) qtyEl.value = "";
+      updateCartUI();
+    }
+
+    function addExtraItem() {
+      const inp = document.getElementById('extraItemInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      cart.push({ nome: val, qty: "Richiesta extra", cat: "Scaffali / Extra", prezzo: "" });
+      inp.value = "";
+      updateCartUI();
+    }
+
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      updateCartUI();
+      renderCartModal();
+    }
+
+    function updateCartUI() {
+      document.getElementById('cartCount').textContent = cart.length;
+      document.getElementById('cartBar').classList.toggle('hidden', cart.length === 0);
+    }
+
+    function openCheckoutModal() {
+      renderCartModal();
+      document.getElementById('checkoutModal').classList.remove('hidden');
+    }
+
+    function closeCheckoutModal() {
+      document.getElementById('checkoutModal').classList.add('hidden');
+    }
+
+    function renderCartModal() {
+      const list = document.getElementById('cartItemsList');
+      if (cart.length === 0) {
+        closeCheckoutModal();
+        return;
+      }
+      list.innerHTML = "";
+      cart.forEach((item, idx) => {
+        list.innerHTML += `
+          <div class="py-2.5 flex justify-between items-center gap-2">
+            <div>
+              <p class="font-bold text-sm text-slate-800">${item.nome}</p>
+              <p class="text-xs text-slate-500">${item.cat} • <b>${item.qty}</b> ${item.prezzo ? `(€ ${item.prezzo})` : ''}</p>
+            </div>
+            <button onclick="removeFromCart(${idx})" class="text-red-500 p-2 text-xs">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        `;
+      });
+    }
+
+    function sendWhatsAppOrder() {
+      const nome = document.getElementById('clientName').value.trim();
+      const orario = document.getElementById('pickupTime').value;
+      const note = document.getElementById('orderNotes').value.trim();
+      const phone = (storeData.impostazioni && storeData.impostazioni.whatsapp) ? storeData.impostazioni.whatsapp.replace(/\D/g, '') : "";
+
+      if (!nome) {
+        alert("Inserisci il tuo nome per preparare il sacchetto!");
+        return;
+      }
+      if (!phone) {
+        alert("Numero WhatsApp del negozio non ancora configurato nell'Admin.");
+        return;
+      }
+
+      let msg = `🛒 *NUOVO ORDINE - MARKET TROIANO*\n`;
+      msg += `👤 *Cliente:* ${nome}\n`;
+      msg += `🕒 *Ritiro:* ${orario}\n\n`;
+      msg += `*LISTA SPESA:*\n`;
+
+      cart.forEach(item => {
+        const pr = item.prezzo ? ` [€ ${item.prezzo}]` : '';
+        msg += `▪️ *${item.qty}* - ${item.nome} _(${item.cat})_${pr}\n`;
+      });
+
+      if (note) {
+        msg += `\n📝 *Note:* ${note}`;
+      }
+
+      const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
+    }
+  </script>
+</body>
+</html>
