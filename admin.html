@@ -6,35 +6,40 @@
   <title>Admin - Market Troiano</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #FAF8F4; color: #222834; }
+    .font-serif-brand { font-family: 'Playfair Display', serif; }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 pb-20">
+<body class="pb-20">
 
   <!-- SCHERMATA CONFIGURAZIONE / PIN -->
-  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-lg p-6 w-full max-w-md space-y-4">
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-[#FAF8F4]">
+    <div class="bg-white rounded-3xl shadow-xl border border-stone-200/80 p-7 w-full max-w-md space-y-5">
       <div class="text-center">
-        <div class="w-14 h-14 bg-emerald-600 text-white rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold mb-2">MT</div>
-        <h1 class="text-xl font-bold">Market Troiano - Admin</h1>
-        <p class="text-xs text-slate-500">Gestione Banco, Freschi & Ordina e Ritira</p>
+        <div class="w-16 h-16 bg-[#222834] text-[#FAF8F4] rounded-2xl flex items-center justify-center mx-auto text-2xl font-serif-brand font-extrabold mb-3 shadow-md">MT</div>
+        <h1 class="text-2xl font-serif-brand font-extrabold text-[#222834]">Market Troiano</h1>
+        <p class="text-xs text-stone-500 mt-0.5">Pannello Gestione Banco, Freschi & Ordina e Ritira</p>
       </div>
 
-      <div id="firebaseSetupBox" class="space-y-3 border-t pt-3">
-        <p class="text-xs font-semibold text-amber-700 bg-amber-50 p-2 rounded-lg">
+      <div id="firebaseSetupBox" class="space-y-3 border-t border-stone-100 pt-4">
+        <p class="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200/70 p-2.5 rounded-xl">
           <i class="fa-solid fa-database mr-1"></i> Inserisci <b>apiKey</b> e <b>databaseURL</b> di Firebase (salvati solo su questo dispositivo).
         </p>
-        <input id="fbApiKey" type="text" placeholder="Firebase apiKey (es. AIzaSy...)" class="w-full border rounded-xl p-2.5 text-sm">
-        <input id="fbDbUrl" type="text" placeholder="Firebase databaseURL (https://...)" class="w-full border rounded-xl p-2.5 text-sm">
+        <input id="fbApiKey" type="text" placeholder="Firebase apiKey (es. AIzaSy...)" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm">
+        <input id="fbDbUrl" type="text" placeholder="Firebase databaseURL (https://...)" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm">
       </div>
 
       <div>
-        <label class="text-xs font-semibold text-slate-600">PIN Accesso (default: 1234)</label>
-        <input id="pinInput" type="password" inputmode="numeric" placeholder="••••" class="w-full border rounded-xl p-3 text-center text-lg tracking-widest mt-1">
+        <label class="text-xs font-bold text-stone-600 uppercase tracking-wider">PIN Accesso (default: 1234)</label>
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="••••" class="w-full border border-stone-200 rounded-xl p-3 text-center text-lg tracking-widest mt-1.5 bg-stone-50">
       </div>
 
-      <button onclick="loginAdmin()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">
+      <button onclick="loginAdmin()" class="w-full bg-[#222834] hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl transition shadow-md">
         Entra nel Pannello
       </button>
     </div>
@@ -42,30 +47,33 @@
 
   <!-- PANNELLO PRINCIPALE -->
   <div id="mainPanel" class="hidden max-w-3xl mx-auto">
-    <header class="bg-emerald-700 text-white p-4 sticky top-0 z-30 shadow flex justify-between items-center">
-      <div>
-        <h1 class="font-bold text-lg leading-tight">Market Troiano</h1>
-        <p class="text-xs text-emerald-200">Pannello Gestione Negozio</p>
+    <header class="bg-[#222834] text-white p-4 sticky top-0 z-30 shadow-md flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center font-serif-brand font-extrabold text-sm">MT</div>
+        <div>
+          <h1 class="font-serif-brand font-bold text-lg leading-tight tracking-wide">MARKET TROIANO</h1>
+          <p class="text-[11px] text-stone-300">Pannello Gestione Negozio</p>
+        </div>
       </div>
       <div class="flex gap-2">
-        <a href="index.html" target="_blank" class="bg-emerald-800 hover:bg-emerald-900 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+        <a href="index.html" target="_blank" class="bg-amber-500 hover:bg-amber-600 text-[#222834] px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
           <i class="fa-solid fa-eye"></i> Vedi Sito
         </a>
-        <button onclick="logoutAdmin()" class="bg-emerald-800 hover:bg-emerald-900 px-2.5 py-1.5 rounded-lg text-xs">
+        <button onclick="logoutAdmin()" class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-xl text-xs">
           <i class="fa-solid fa-right-from-bracket"></i>
         </button>
       </div>
     </header>
 
     <!-- Tabs -->
-    <div class="grid grid-cols-3 bg-white border-b sticky top-[60px] z-20 text-sm font-semibold">
-      <button onclick="switchTab('prodotti')" id="tab-prodotti" class="py-3 border-b-2 border-emerald-600 text-emerald-700">
+    <div class="grid grid-cols-3 bg-white border-b border-stone-200 sticky top-[64px] z-20 text-xs sm:text-sm font-bold">
+      <button onclick="switchTab('prodotti')" id="tab-prodotti" class="py-3.5 border-b-2 border-[#222834] text-[#222834]">
         <i class="fa-solid fa-basket-shopping mr-1"></i> Prodotti
       </button>
-      <button onclick="switchTab('categorie')" id="tab-categorie" class="py-3 border-b-2 border-transparent text-slate-500">
+      <button onclick="switchTab('categorie')" id="tab-categorie" class="py-3.5 border-b-2 border-transparent text-stone-400">
         <i class="fa-solid fa-layer-group mr-1"></i> Categorie
       </button>
-      <button onclick="switchTab('impostazioni')" id="tab-impostazioni" class="py-3 border-b-2 border-transparent text-slate-500">
+      <button onclick="switchTab('impostazioni')" id="tab-impostazioni" class="py-3.5 border-b-2 border-transparent text-stone-400">
         <i class="fa-solid fa-sliders mr-1"></i> Negozio & Excel
       </button>
     </div>
@@ -73,14 +81,14 @@
     <!-- SEZIONE 1: PRODOTTI -->
     <section id="sec-prodotti" class="p-4 space-y-4">
       <!-- Interruttore Rapido Panini Farciti -->
-      <div id="quickPaniniBar" class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg shrink-0">
+      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-stone-200/70 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0">
             <i class="fa-solid fa-burger"></i>
           </div>
           <div>
-            <p class="font-bold text-sm text-slate-800 leading-tight">Panini Farciti al momento</p>
-            <p id="quickPaniniSub" class="text-[11px] text-slate-500">Stato attuale sul sito clienti</p>
+            <p class="font-bold text-sm text-[#222834] leading-tight">Panini Farciti al momento</p>
+            <p id="quickPaniniSub" class="text-[11px] text-stone-500">Stato attuale sul sito clienti</p>
           </div>
         </div>
         <button id="quickPaniniToggleBtn" onclick="togglePaniniQuick()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition shrink-0">
@@ -89,9 +97,9 @@
       </div>
 
       <!-- Form Aggiungi / Modifica Prodotto -->
-      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 space-y-3">
         <div class="flex justify-between items-center">
-          <h2 id="formProdTitle" class="font-bold text-base text-slate-800">Nuovo Prodotto</h2>
+          <h2 id="formProdTitle" class="font-bold text-base text-[#222834]">Nuovo Prodotto</h2>
           <button onclick="startVoiceProduct()" id="voiceBtn" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
             <i class="fa-solid fa-microphone"></i> Detta con la voce
           </button>
@@ -101,32 +109,32 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="text-xs font-semibold text-slate-500">Nome Prodotto *</label>
-            <input id="prodNome" type="text" placeholder="Es. Prosciutto Crudo di Parma" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+            <label class="text-xs font-bold text-stone-500">Nome Prodotto *</label>
+            <input id="prodNome" type="text" placeholder="Es. Prosciutto Crudo di Parma" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
           </div>
           <div>
-            <label class="text-xs font-semibold text-slate-500">Categoria *</label>
-            <select id="prodCat" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white"></select>
+            <label class="text-xs font-bold text-stone-500">Categoria *</label>
+            <select id="prodCat" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-white"></select>
           </div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div>
-            <label class="text-xs font-semibold text-slate-500">Tipo Quantità</label>
-            <select id="prodTipo" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white">
+            <label class="text-xs font-bold text-stone-500">Tipo Quantità</label>
+            <select id="prodTipo" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-white">
               <option value="peso">A peso (50g, 100g, a scelta...)</option>
               <option value="pezzi">A pezzi (1, 2, 3...)</option>
               <option value="libero">Testo libero (es. nota)</option>
             </select>
           </div>
           <div>
-            <label class="text-xs font-semibold text-slate-500">Prezzo € (Opzionale)</label>
-            <input id="prodPrezzo" type="text" placeholder="Vuoto = a peso" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+            <label class="text-xs font-bold text-stone-500">Prezzo € (Opzionale)</label>
+            <input id="prodPrezzo" type="text" placeholder="Vuoto = a peso" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
           </div>
           <div class="col-span-2 sm:col-span-1">
-            <label class="text-xs font-semibold text-slate-500">Foto (Opzionale)</label>
-            <label class="mt-1 flex items-center justify-center gap-2 border border-dashed border-slate-300 rounded-xl p-2 text-xs font-semibold text-slate-600 cursor-pointer hover:bg-slate-50">
-              <i class="fa-solid fa-camera text-emerald-600"></i>
+            <label class="text-xs font-bold text-stone-500">Foto (Opzionale)</label>
+            <label class="mt-1 flex items-center justify-center gap-2 border border-dashed border-stone-300 rounded-xl p-2 text-xs font-semibold text-stone-600 cursor-pointer hover:bg-stone-50">
+              <i class="fa-solid fa-camera text-emerald-700"></i>
               <span id="fotoLabel">Scatta / Scegli</span>
               <input id="prodFotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
             </label>
@@ -134,80 +142,80 @@
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
-          <input id="prodNote" type="text" placeholder="Descrizione breve o note (es. Dolce, stagionato 24 mesi...)" class="flex-1 border rounded-xl p-2.5 text-xs">
+          <input id="prodNote" type="text" placeholder="Descrizione breve o note (es. Dolce, stagionato 24 mesi...)" class="flex-1 border border-stone-200 rounded-xl p-2.5 text-xs">
           <label class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl text-xs font-bold text-amber-900 cursor-pointer shrink-0">
             <input id="prodPerPanino" type="checkbox" class="w-4 h-4 accent-amber-600">
             <span><i class="fa-solid fa-burger text-amber-600 mr-1"></i> Usabile nei Panini</span>
           </label>
         </div>
 
-        <div id="fotoPreviewWrap" class="hidden flex items-center gap-3 bg-slate-50 p-2 rounded-xl">
+        <div id="fotoPreviewWrap" class="hidden flex items-center gap-3 bg-stone-50 p-2 rounded-xl">
           <img id="fotoPreview" class="w-12 h-12 rounded-lg object-cover border">
           <button type="button" onclick="clearImage()" class="text-xs text-red-600 font-semibold">Rimuovi foto</button>
         </div>
 
         <div class="flex gap-2 pt-1">
-          <button onclick="saveProduct()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
+          <button onclick="saveProduct()" class="flex-1 bg-[#222834] hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm">
             <i class="fa-solid fa-check mr-1"></i> Salva Prodotto
           </button>
-          <button id="cancelEditBtn" onclick="resetProdForm()" class="hidden bg-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-sm">
+          <button id="cancelEditBtn" onclick="resetProdForm()" class="hidden bg-stone-200 text-stone-700 font-semibold px-4 py-2.5 rounded-xl text-sm">
             Annulla
           </button>
         </div>
       </div>
 
       <!-- Filtro e Lista Prodotti (A-Z) -->
-      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 space-y-3">
         <div class="flex flex-col sm:flex-row gap-2 justify-between">
-          <input id="searchAdminProd" oninput="renderProducts()" type="text" placeholder="Cerca prodotto..." class="border rounded-xl px-3 py-2 text-sm flex-1">
-          <select id="filterAdminCat" onchange="renderProducts()" class="border rounded-xl px-3 py-2 text-sm bg-white">
+          <input id="searchAdminProd" oninput="renderProducts()" type="text" placeholder="Cerca prodotto..." class="border border-stone-200 rounded-xl px-3 py-2 text-sm flex-1">
+          <select id="filterAdminCat" onchange="renderProducts()" class="border border-stone-200 rounded-xl px-3 py-2 text-sm bg-white">
             <option value="ALL">Tutte le categorie</option>
           </select>
         </div>
-        <div id="adminProductsList" class="divide-y"></div>
+        <div id="adminProductsList" class="divide-y divide-stone-100"></div>
       </div>
     </section>
 
     <!-- SEZIONE 2: CATEGORIE & ICONE -->
     <section id="sec-categorie" class="hidden p-4 space-y-4">
-      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 space-y-3">
         <h2 class="font-bold text-base">Aggiungi Categoria</h2>
         <div class="flex gap-2">
-          <input id="newCatName" type="text" placeholder="Es. Banco Salumi, Formaggi, Panetteria..." class="flex-1 border rounded-xl p-2.5 text-sm">
-          <button onclick="addCategory()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 rounded-xl text-sm">
+          <input id="newCatName" type="text" placeholder="Es. Banco Salumi, Formaggi, Panetteria..." class="flex-1 border border-stone-200 rounded-xl p-2.5 text-sm">
+          <button onclick="addCategory()" class="bg-[#222834] hover:bg-slate-800 text-white font-bold px-4 rounded-xl text-sm">
             Aggiungi
           </button>
         </div>
         <div>
-          <label class="text-xs font-semibold text-slate-500">Scegli l'icona del reparto:</label>
+          <label class="text-xs font-bold text-stone-500">Scegli l'icona del reparto:</label>
           <div id="newCatIconPicker" class="grid grid-cols-6 sm:grid-cols-8 gap-2 mt-1.5"></div>
         </div>
-        <p class="text-xs text-slate-500">Usa le frecce <b>↑ ↓</b> per ordinare i reparti e clicca sull'icona di una categoria per cambiarla in qualsiasi momento.</p>
+        <p class="text-xs text-stone-500">Usa le frecce <b>↑ ↓</b> per ordinare i reparti e clicca sull'icona di una categoria per cambiarla.</p>
       </div>
 
-      <div class="bg-white p-4 rounded-2xl shadow-sm">
-        <div id="adminCategoriesList" class="divide-y"></div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70">
+        <div id="adminCategoriesList" class="divide-y divide-stone-100"></div>
       </div>
     </section>
 
-    <!-- SEZIONE 3: IMPOSTAZIONI NEGOZIO & EXCEL -->
+    <!-- SEZIONE 3: IMPOSTAZIONI NEGOZIO, TEMA & EXCEL -->
     <section id="sec-impostazioni" class="hidden p-4 space-y-4">
       <!-- Import / Export Excel -->
-      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3 border-l-4 border-emerald-600">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 space-y-3 border-l-4 border-l-emerald-700">
         <div class="flex justify-between items-center">
-          <h2 class="font-bold text-base"><i class="fa-solid fa-file-excel text-emerald-600 mr-1.5"></i>Gestione Massiva Excel (.xlsx)</h2>
+          <h2 class="font-bold text-base"><i class="fa-solid fa-file-excel text-emerald-700 mr-1.5"></i>Gestione Massiva Excel (.xlsx)</h2>
           <button onclick="downloadExcelTemplate()" class="text-xs text-emerald-700 font-bold underline">
             Scarica Modello Vuoto
           </button>
         </div>
-        <p class="text-xs text-slate-500">
-          Esporta tutti i prodotti su Excel per modificarli velocemente al PC, oppure importa un file <b>.xlsx</b> con decine di prodotti in un clic. (Nella colonna <b>Panino</b> scrivi <b>SI</b> o <b>NO</b>).
+        <p class="text-xs text-stone-500">
+          Esporta tutti i prodotti su Excel per modificarli al PC, oppure importa un file <b>.xlsx</b> in un clic. (Nella colonna <b>Panino</b> scrivi <b>SI</b> o <b>NO</b>).
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button onclick="exportExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2">
             <i class="fa-solid fa-file-export"></i> Esporta Prodotti in Excel
           </button>
-          <label class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer">
+          <label class="bg-[#222834] hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer">
             <i class="fa-solid fa-file-import"></i> Importa da Excel (.xlsx)
             <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importExcel(event)">
           </label>
@@ -215,62 +223,68 @@
       </div>
 
       <!-- Configuratore Panini -->
-      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3 border-l-4 border-amber-500">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 space-y-3 border-l-4 border-l-amber-500">
         <div class="flex justify-between items-center">
           <h2 class="font-bold text-base"><i class="fa-solid fa-burger text-amber-500 mr-1.5"></i>Crea il tuo Panino (Combo)</h2>
           <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
-            <input id="setPaniniAttivo" type="checkbox" class="w-4 h-4 accent-emerald-600"> Disponibile oggi
+            <input id="setPaniniAttivo" type="checkbox" class="w-4 h-4 accent-[#222834]"> Disponibile oggi
           </label>
         </div>
-        <p class="text-xs text-slate-500">Nel configuratore panini compaiono solo i prodotti di queste due categorie che hanno la spunta <b>"Usabile nei Panini"</b> attiva.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="text-xs font-semibold text-slate-500">Categoria Salumi per Panini</label>
-            <select id="setPaniniCatSalumi" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white"></select>
+            <label class="text-xs font-bold text-stone-500">Categoria Salumi per Panini</label>
+            <select id="setPaniniCatSalumi" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-white"></select>
           </div>
           <div>
-            <label class="text-xs font-semibold text-slate-500">Categoria Formaggi per Panini</label>
-            <select id="setPaniniCatFormaggi" class="w-full border rounded-xl p-2.5 text-sm mt-1 bg-white"></select>
+            <label class="text-xs font-bold text-stone-500">Categoria Formaggi per Panini</label>
+            <select id="setPaniniCatFormaggi" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-white"></select>
           </div>
         </div>
         <div>
-          <label class="text-xs font-semibold text-slate-500">Tipi di Pane disponibili (separati da virgola)</label>
-          <input id="setPaniniTipiPane" type="text" placeholder="Ciabatta, Panino Morbido" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+          <label class="text-xs font-bold text-stone-500">Tipi di Pane disponibili (separati da virgola)</label>
+          <input id="setPaniniTipiPane" type="text" placeholder="Ciabatta, Panino Morbido" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
         </div>
       </div>
 
-      <!-- Dati Negozio -->
-      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
-        <h2 class="font-bold text-base">Dati Negozio & WhatsApp</h2>
+      <!-- Dati Negozio & Tema Stagionale -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 space-y-3">
+        <h2 class="font-bold text-base">Dati Negozio, Tema & WhatsApp</h2>
         <div>
-          <label class="text-xs font-semibold text-slate-500">Numero WhatsApp per ricevere gli ordini (con 39 davanti)</label>
-          <input id="setWhatsapp" type="tel" placeholder="Es. 393401234567" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+          <label class="text-xs font-bold text-stone-500">Tema Grafico del Sito Clienti</label>
+          <select id="setTema" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1 bg-white font-semibold">
+            <option value="standard">Standard Bottega (Blu Notte, Panna & Oro)</option>
+            <option value="natale">Speciale Natale (Dettagli Festivi & Oro)</option>
+          </select>
         </div>
         <div>
-          <label class="text-xs font-semibold text-slate-500">Avviso in evidenza per i clienti (opzionale)</label>
-          <input id="setAvviso" type="text" placeholder="Es. Oggi mozzarelle fresche appena arrivate!" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+          <label class="text-xs font-bold text-stone-500">Numero WhatsApp per ricevere gli ordini (con 39 davanti)</label>
+          <input id="setWhatsapp" type="tel" placeholder="Es. 393401234567" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
         </div>
         <div>
-          <label class="text-xs font-semibold text-slate-500">Orari Ritiro in Negozio (Via Gargano 148)</label>
-          <input id="setOrari" type="text" placeholder="Lun-Sab: 08:00 - 13:30 / 16:30 - 20:30" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+          <label class="text-xs font-bold text-stone-500">Avviso in evidenza per i clienti (opzionale)</label>
+          <input id="setAvviso" type="text" placeholder="Es. Oggi mozzarelle fresche appena arrivate!" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
         </div>
         <div>
-          <label class="text-xs font-semibold text-slate-500">Cambia PIN Admin</label>
-          <input id="setPin" type="text" placeholder="1234" class="w-full border rounded-xl p-2.5 text-sm mt-1">
+          <label class="text-xs font-bold text-stone-500">Orari Ritiro in Negozio (Via Gargano 148)</label>
+          <input id="setOrari" type="text" placeholder="Lun-Sab: 08:00 - 13:30 / 16:30 - 20:30" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
         </div>
-        <button onclick="saveSettings()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm">
+        <div>
+          <label class="text-xs font-bold text-stone-500">Cambia PIN Admin</label>
+          <input id="setPin" type="text" placeholder="1234" class="w-full border border-stone-200 rounded-xl p-2.5 text-sm mt-1">
+        </div>
+        <button onclick="saveSettings()" class="w-full bg-[#222834] hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl text-sm shadow">
           Salva Tutte le Impostazioni
         </button>
       </div>
 
       <!-- Backup JSON -->
-      <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/70 space-y-3">
         <h2 class="font-bold text-base">Backup Completo (incluse Foto)</h2>
         <div class="flex gap-2">
-          <button onclick="exportJSON()" class="flex-1 bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-xs">
+          <button onclick="exportJSON()" class="flex-1 bg-stone-200 text-stone-800 font-semibold py-2.5 rounded-xl text-xs">
             <i class="fa-solid fa-download mr-1"></i> Scarica JSON
           </button>
-          <label class="flex-1 bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-xs text-center cursor-pointer">
+          <label class="flex-1 bg-stone-200 text-stone-800 font-semibold py-2.5 rounded-xl text-xs text-center cursor-pointer">
             <i class="fa-solid fa-upload mr-1"></i> Ripristina JSON
             <input type="file" accept=".json" class="hidden" onchange="importJSON(event)">
           </label>
@@ -285,7 +299,7 @@
     <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-4">
       <div class="flex justify-between items-center">
         <h3 class="font-bold text-base">Scegli Icona Reparto</h3>
-        <button onclick="closeIconModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="closeIconModal()" class="text-stone-400 hover:text-stone-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="editIconGrid" class="grid grid-cols-5 gap-2.5"></div>
     </div>
@@ -404,10 +418,10 @@
       ['prodotti', 'categorie', 'impostazioni'].forEach(t => {
         document.getElementById('sec-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tab-' + t);
-        btn.classList.toggle('border-emerald-600', t === tab);
-        btn.classList.toggle('text-emerald-700', t === tab);
+        btn.classList.toggle('border-[#222834]', t === tab);
+        btn.classList.toggle('text-[#222834]', t === tab);
         btn.classList.toggle('border-transparent', t !== tab);
-        btn.classList.toggle('text-slate-500', t !== tab);
+        btn.classList.toggle('text-stone-400', t !== tab);
       });
     }
 
@@ -429,6 +443,7 @@
         qSub.textContent = "Bloccati sul sito (Terminati per oggi)";
       }
 
+      document.getElementById('setTema').value = imp.tema || "standard";
       document.getElementById('setWhatsapp').value = imp.whatsapp || "";
       document.getElementById('setAvviso').value = imp.avviso || "";
       document.getElementById('setOrari').value = imp.orari || "Lun-Sab: 08:00 - 13:30 / 16:30 - 20:30";
@@ -453,7 +468,7 @@
       const box = document.getElementById('newCatIconPicker');
       box.innerHTML = AVAILABLE_ICONS.map(ic => `
         <button type="button" onclick="selectNewCatIcon('${ic.id}')" title="${ic.label}"
-          class="p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition ${selectedNewCatIcon === ic.id ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}">
+          class="p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition ${selectedNewCatIcon === ic.id ? 'bg-[#222834] text-amber-300 border-[#222834] shadow-sm' : 'bg-stone-50 text-stone-600 hover:bg-stone-100'}">
           <i class="fa-solid ${ic.id} text-sm"></i>
         </button>
       `).join('');
@@ -470,7 +485,7 @@
       const grid = document.getElementById('editIconGrid');
       grid.innerHTML = AVAILABLE_ICONS.map(ic => `
         <button type="button" onclick="updateCategoryIcon('${ic.id}')"
-          class="p-3 rounded-xl border flex flex-col items-center gap-1 ${currIcon === ic.id ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 hover:bg-slate-100'}">
+          class="p-3 rounded-xl border flex flex-col items-center gap-1 ${currIcon === ic.id ? 'bg-[#222834] text-amber-300 border-[#222834]' : 'bg-stone-50 text-stone-700 hover:bg-stone-100'}">
           <i class="fa-solid ${ic.id} text-base"></i>
           <span class="text-[9px] truncate w-full text-center">${ic.label}</span>
         </button>
@@ -571,25 +586,25 @@
           <div class="py-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <div class="flex flex-col gap-0.5 shrink-0">
-                <button onclick="moveCategory(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-[10px]">
+                <button onclick="moveCategory(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-6 h-6 rounded bg-stone-100 hover:bg-stone-200 disabled:opacity-30 text-[10px]">
                   <i class="fa-solid fa-chevron-up"></i>
                 </button>
-                <button onclick="moveCategory(${idx}, 1)" ${idx === cats.length - 1 ? 'disabled' : ''} class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-[10px]">
+                <button onclick="moveCategory(${idx}, 1)" ${idx === cats.length - 1 ? 'disabled' : ''} class="w-6 h-6 rounded bg-stone-100 hover:bg-stone-200 disabled:opacity-30 text-[10px]">
                   <i class="fa-solid fa-chevron-down"></i>
                 </button>
               </div>
-              <button onclick="openIconModal('${id}')" title="Cambia icona" class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 flex items-center justify-center shrink-0">
+              <button onclick="openIconModal('${id}')" title="Cambia icona" class="w-9 h-9 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/60 hover:bg-amber-100 flex items-center justify-center shrink-0">
                 <i class="fa-solid ${iconClass}"></i>
               </button>
               <div class="truncate">
-                <span class="font-semibold text-sm ${c.attiva ? 'text-slate-800' : 'text-slate-400 line-through'}">${c.nome}</span>
-                <span class="ml-1.5 text-[10px] px-2 py-0.5 rounded-full ${c.attiva ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                <span class="font-bold text-sm ${c.attiva ? 'text-[#222834]' : 'text-stone-400 line-through'}">${c.nome}</span>
+                <span class="ml-1.5 text-[10px] px-2 py-0.5 rounded-full ${c.attiva ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'}">
                   ${c.attiva ? 'Visibile' : 'Nascosta'}
                 </span>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="toggleCategory('${id}')" title="Mostra/Nascondi" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold ${c.attiva ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
+              <button onclick="toggleCategory('${id}')" title="Mostra/Nascondi" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold ${c.attiva ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-600'}">
                 <i class="fa-solid ${c.attiva ? 'fa-eye' : 'fa-eye-slash'}"></i>
               </button>
               <button onclick="renameCategory('${id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-600 text-xs">
@@ -766,7 +781,7 @@
         .sort((a, b) => a[1].nome.localeCompare(b[1].nome, 'it', { sensitivity: 'base' }));
 
       if (entries.length === 0) {
-        list.innerHTML = '<p class="text-center text-xs text-slate-400 py-6">Nessun prodotto trovato.</p>';
+        list.innerHTML = '<p class="text-center text-xs text-stone-400 py-6">Nessun prodotto trovato.</p>';
         return;
       }
 
@@ -775,15 +790,14 @@
 
       entries.forEach(([id, p]) => {
         const catName = storeData.categorie[p.catId] ? storeData.categorie[p.catId].nome : "Senza categoria";
-        const priceBadge = p.prezzo ? `<span class="font-bold text-emerald-700">€ ${p.prezzo}</span>` : `<span class="text-slate-400 italic">Prezzo in negozio</span>`;
+        const priceBadge = p.prezzo ? `<span class="font-bold text-emerald-700">€ ${p.prezzo}</span>` : `<span class="text-stone-400 italic">Prezzo in negozio</span>`;
         const imgHtml = p.foto
-          ? `<img src="${p.foto}" class="w-12 h-12 rounded-xl object-cover shrink-0 border">`
-          : `<div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold text-sm">${p.nome.substring(0,2).toUpperCase()}</div>`;
+          ? `<img src="${p.foto}" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-stone-200">`
+          : `<div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/60 flex items-center justify-center shrink-0 font-bold text-sm">${p.nome.substring(0,2).toUpperCase()}</div>`;
 
-        // Mostra il badge rapido "Panino" per salumi/formaggi o se già spuntato
         const showPaninoToggle = p.perPanino || p.catId === catSalumi || p.catId === catFormaggi;
         const paninoBtnHtml = showPaninoToggle
-          ? `<button onclick="togglePaninoFlag('${id}')" title="Attiva/Disattiva nei Panini Farciti" class="px-2 py-1.5 rounded-lg text-[10px] font-bold ${p.perPanino ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-400'}">
+          ? `<button onclick="togglePaninoFlag('${id}')" title="Attiva/Disattiva nei Panini Farciti" class="px-2 py-1.5 rounded-lg text-[10px] font-bold ${p.perPanino ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-stone-100 text-stone-400'}">
                <i class="fa-solid fa-burger"></i> ${p.perPanino ? 'Sì' : 'No'}
              </button>`
           : '';
@@ -793,8 +807,8 @@
             <div class="flex items-center gap-2.5 min-w-0">
               ${imgHtml}
               <div class="min-w-0">
-                <p class="font-bold text-sm truncate ${p.disponibile ? 'text-slate-800' : 'text-slate-400 line-through'}">${p.nome}</p>
-                <p class="text-[11px] text-slate-500 truncate">${catName} • ${priceBadge}</p>
+                <p class="font-bold text-sm truncate ${p.disponibile ? 'text-[#222834]' : 'text-stone-400 line-through'}">${p.nome}</p>
+                <p class="text-[11px] text-stone-500 truncate">${catName} • ${priceBadge}</p>
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -967,6 +981,7 @@
     // --- IMPOSTAZIONI & BACKUP JSON ---
     function saveSettings() {
       const payload = {
+        tema: document.getElementById('setTema').value,
         whatsapp: document.getElementById('setWhatsapp').value.trim(),
         avviso: document.getElementById('setAvviso').value.trim(),
         orari: document.getElementById('setOrari').value.trim(),
